@@ -5,7 +5,7 @@ import { cn } from '@/utils/cn';
 import { measureColor } from '@/utils/measureColors';
 import { DiameterIcon, RadiusIcon } from './LengthIcons';
 
-/** What a selected circle reports: its diameter (the default) or its radius. */
+/** What a selected circle reports: its diameter (the default) or its radius. The chosen one is filled with its colour. */
 export const CircleControls = observer(function CircleControls({ measurement: m }: { measurement: Measurement }) {
   const { measurements } = useStores();
   if (!m.circle) return null;
@@ -31,10 +31,11 @@ export const CircleControls = observer(function CircleControls({ measurement: m 
             onClick={() => measurements.setCircleRadius(m.id, radius)}
             className={cn(
               'flex h-10 cursor-pointer items-center justify-center gap-2 rounded-md transition-colors',
-              checked ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-600 hover:text-gray-900',
+              checked ? 'text-white shadow-sm' : 'text-gray-600 hover:text-gray-900',
             )}
+            style={checked ? { background: color } : undefined}
           >
-            <span aria-hidden className="flex shrink-0" style={{ color }}>
+            <span aria-hidden className="flex shrink-0" style={checked ? undefined : { color }}>
               <Icon className="size-4" />
             </span>
             <span className="sr-only">{label}:</span>

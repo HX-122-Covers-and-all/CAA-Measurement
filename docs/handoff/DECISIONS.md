@@ -17,6 +17,6 @@
 
 - Works like a SolidWorks style spline: a start, an end and control points that sit off the curve and pull it, joined by dash-dot lines. All can be dragged.
 - Any number of clicks along the curve; a right-click finishes it at the last one. The curve first passes through every click; its control points are worked out from them.
-- The value is the length along the curve; the straight distance between the ends is shown beside it.
+- The only value is the length along the curve, in the panel and in the CSV. The straight distance between the ends is not shown.
 - The ends stay on the model. Control points move freely in the plane of the view.
 - Curve measurements in saved projects still open and work, but new ones cannot be made.

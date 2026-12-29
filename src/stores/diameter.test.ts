@@ -28,18 +28,18 @@ describe('Diameter measurement', () => {
     root = calibratedStore();
   });
 
-  it('three clicks on a 50 cm circle give its centre, its edge point and Ø 50.0 cm', () => {
+  it('three clicks on a 50 cm circle give its centre, its edge point and 50.0 cm', () => {
     const clicks = [onCircle(0.25, deg(0)), onCircle(0.25, deg(110)), onCircle(0.25, deg(230))];
     const m = placeDiameter(root, clicks);
     expect(root.measurements.placing).toBeNull(); // placing ends after the third click
     expect(dist(m.a!, [0, 0, 0])).toBeLessThan(1e-12); // centre
     expect(m.b).toEqual(clicks[2]); // edge point is the last click
-    expect(root.measurements.formatValue(m)).toBe('Ø 50.0 cm');
+    expect(root.measurements.formatValue(m)).toBe('50.0 cm');
   });
 
   it('shows the same diameter in every display unit', () => {
     const m = placeDiameter(root, [onCircle(0.5, 0), onCircle(0.5, deg(90)), onCircle(0.5, deg(200))]);
-    const expected = { m: 'Ø 1.00 m', cm: 'Ø 100.0 cm', mm: 'Ø 1000.0 mm', in: 'Ø 39.4 in', ft: 'Ø 3.28 ft' } as const;
+    const expected = { m: '1.00 m', cm: '100.0 cm', mm: '1000.0 mm', in: '39.4 in', ft: '3.28 ft' } as const;
     for (const [unit, text] of Object.entries(expected)) {
       root.workspace.setDisplayUnit(unit as keyof typeof expected);
       expect(root.measurements.formatValue(m)).toBe(text);
@@ -88,7 +88,7 @@ describe('Diameter measurement', () => {
       root.history.undo();
       expect(current().circle!.points).toEqual(clicks);
       expect(dist(current().a!, m.a!)).toBeLessThan(1e-12);
-      expect(root.measurements.formatValue(current())).toBe('Ø 50.0 cm');
+      expect(root.measurements.formatValue(current())).toBe('50.0 cm');
     }
   });
 
@@ -119,7 +119,7 @@ describe('Diameter measurement', () => {
     // The old edge handle moved only `b`, here onto the direction of the first click.
     root.measurements.load([{ ...measurements[0], b: onCircle(0.3, 0) }], nextColorIndex);
     const loaded = root.measurements.items.find((item) => item.id === m.id)!;
-    expect(root.measurements.formatValue(loaded)).toBe('Ø 60.0 cm');
+    expect(root.measurements.formatValue(loaded)).toBe('60.0 cm');
     for (const p of loaded.circle!.points) expect(dist(loaded.a!, p)).toBeCloseTo(0.3, 9);
     const fitted = root.measurements.circleOf(loaded)!;
     expect(dist(fitted.center, loaded.a!)).toBeLessThan(1e-9);
@@ -145,7 +145,7 @@ describe('Diameter measurement', () => {
     const loaded = reopened.measurements.items.find((item) => item.id === m.id)!;
     expect(loaded.kind).toBe('circle');
     expect(loaded.circle!.points).toEqual(m.circle!.points);
-    expect(reopened.measurements.formatValue(loaded)).toBe('Ø 50.0 cm');
+    expect(reopened.measurements.formatValue(loaded)).toBe('50.0 cm');
   });
 
   describe('Diameter / Radius choice', () => {
@@ -155,8 +155,8 @@ describe('Diameter measurement', () => {
     it('reports the diameter by default, and both choices show their values', () => {
       const m = place();
       expect(m.circle!.radius).toBeUndefined();
-      expect(root.measurements.formatValue(m)).toBe('Ø 50.0 cm');
-      expect(root.measurements.formatCircle(m, 'diameter')).toBe('Ø 50.0 cm');
+      expect(root.measurements.formatValue(m)).toBe('50.0 cm');
+      expect(root.measurements.formatCircle(m, 'diameter')).toBe('50.0 cm');
       expect(root.measurements.formatCircle(m, 'radius')).toBe('R 25.0 cm');
     });
 
@@ -166,7 +166,7 @@ describe('Diameter measurement', () => {
       expect(root.measurements.formatValue(current(m.id))).toBe('R 25.0 cm');
       root.measurements.setCircleRadius(m.id, true); // choosing it again changes nothing
       root.history.undo();
-      expect(root.measurements.formatValue(current(m.id))).toBe('Ø 50.0 cm');
+      expect(root.measurements.formatValue(current(m.id))).toBe('50.0 cm');
     });
 
     it('keeps the choice when a point of the circle is moved', () => {

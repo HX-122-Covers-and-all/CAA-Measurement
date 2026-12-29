@@ -99,7 +99,6 @@ describe('Spline measurement', () => {
     const m = placeSpline(root);
     expect(root.measurements.placing).toBeNull();
     expect([m.name, m.a, m.spline, m.b]).toEqual(['Spline 1', A, FITTED, B]);
-    expect(root.measurements.formatStraight(m)).toBe('100.0 cm');
     expect(root.measurements.formatValue(m)).toBe(`${(100 * splineLength(A, FITTED, B)).toFixed(1)} cm`);
   });
 

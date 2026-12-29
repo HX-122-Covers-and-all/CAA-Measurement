@@ -18,7 +18,7 @@ type Placed = Measurement & { a: Vec3; b: Vec3 };
 
 interface Table {
   title: string;
-  /** The lengths this kind of measurement can report. */
+  /** The lengths this kind of measurement can report, when there is a choice. */
   lengthColumns: readonly string[];
   includes: (m: Placed) => boolean;
   /** The length chosen on the row, then one per length column, in scene units; null when it can't be measured. */
@@ -47,12 +47,10 @@ const TABLES: readonly Table[] = [
   },
   {
     title: 'Spline',
-    lengthColumns: ['along curve', 'straight'],
+    // Its only length, the one along the curve, is the value.
+    lengthColumns: [],
     includes: (m) => m.kind === 'spline',
-    lengths: ({ a, b, spline }) => {
-      const length = spline && splineLength(a, spline, b);
-      return { value: length, columns: [length, distance(a, b)] };
-    },
+    lengths: ({ a, b, spline }) => ({ value: spline && splineLength(a, spline, b), columns: [] }),
   },
   {
     title: 'Curve',

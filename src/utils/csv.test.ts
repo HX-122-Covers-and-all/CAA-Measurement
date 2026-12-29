@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Measurement, SliceCut, SliceResult } from '@/types/measurement';
 import { buildMeasurementsCsv } from './csv';
+import { splineLength } from './spline';
 
 function line(overrides: Partial<Measurement> = {}): Measurement {
   return {
@@ -64,9 +65,11 @@ describe('buildMeasurementsCsv', () => {
     ]);
   });
 
-  it('gives a spline its length along the curve and the straight distance between its ends', () => {
-    const flat = line({ name: 'Edge', kind: 'spline', spline: { controls: [[1.5, 2, 0]], knots: [] } });
-    expect(build([flat])).toEqual(['Spline,,,,', 'name,value,along curve,straight,unit', '"Edge",5.00,5.00,5.00,m']);
+  it('gives a spline only its length along the curve', () => {
+    const bent = line({ name: 'Edge', kind: 'spline', spline: { controls: [[1.5, 6, 0]], knots: [] } });
+    const length = splineLength(bent.a!, bent.spline!, bent.b!);
+    expect(length).toBeGreaterThan(5.5); // the ends are 5 apart
+    expect(build([bent])).toEqual(['Spline,,', 'name,value,unit', `"Edge",${length.toFixed(2)},m`]);
   });
 
   it('leaves the full curve empty when the cut is not a closed loop', () => {

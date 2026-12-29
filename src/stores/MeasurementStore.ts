@@ -68,7 +68,7 @@ export class MeasurementStore {
 
   /**
    * Length of `m` in the display unit. For a line that is the given mode (defaulting to the row's chosen
-   * mode); a slice reports the length of its cut outline, per its Arc/Loop setting; a circle reports `Ø <diameter>` or
+   * mode); a slice reports the length of its cut outline, per its Arc/Loop setting; a circle reports its diameter or
    * `R <radius>`, per its Diameter/Radius setting; a spline reports the length along its curve.
    */
   formatValue(m: Measurement, mode: MeasureMode = m.selectedAxis): string {
@@ -80,11 +80,11 @@ export class MeasurementStore {
     return sceneLength === null ? '—' : this.formatScene(sceneLength);
   }
 
-  /** A circle's diameter (`Ø …`) or radius (`R …`) in the display unit, or '—' if it has none. */
+  /** A circle's diameter or radius (`R …`) in the display unit, or '—' if it has none. */
   formatCircle(m: Measurement, which: 'diameter' | 'radius'): string {
     if (!m.a || !m.b || this.root.calibration.metersPerSceneUnit === null) return '—';
     const radius = distance(m.a, m.b);
-    return which === 'radius' ? `R ${this.formatScene(radius)}` : `Ø ${this.formatScene(2 * radius)}`;
+    return which === 'radius' ? `R ${this.formatScene(radius)}` : `${this.formatScene(2 * radius)}`;
   }
 
   /** The circle fitted from a circle measurement's 3 clicked points, or null if not yet fitted. */
@@ -113,11 +113,6 @@ export class MeasurementStore {
     const measured = result.status === 'ok' || result.status === 'open';
     const length = which === 'arc' ? (measured ? result.arcLength : null) : result.loopLength;
     return length === null ? '—' : this.formatScene(length);
-  }
-
-  /** Straight-line distance between a measurement's two points, in the display unit. */
-  formatStraight(m: Measurement): string {
-    return m.a && m.b && this.root.calibration.metersPerSceneUnit !== null ? this.formatScene(distance(m.a, m.b)) : '—';
   }
 
   get csv(): string {

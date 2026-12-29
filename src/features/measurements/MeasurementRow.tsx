@@ -10,7 +10,6 @@ import { measureColor } from '@/utils/measureColors';
 import { AxisSwitch } from './AxisSwitch';
 import { CircleControls } from './CircleControls';
 import { SliceControls } from './SliceControls';
-import { SplineControls } from './SplineControls';
 
 /** A click waits this long before it opens or closes the row, so a double click can rename it instead. */
 const DOUBLE_CLICK_MS = 250;
@@ -116,9 +115,7 @@ export const MeasurementRow = observer(function MeasurementRow({ measurement: m 
           <SliceControls measurement={m} />
         ) : m.kind === 'circle' ? (
           <CircleControls measurement={m} />
-        ) : m.kind === 'spline' ? (
-          <SplineControls measurement={m} />
-        ) : (
+        ) : m.kind === 'spline' ? null : ( // only one length, already shown above
           <AxisSwitch measurement={m} />
         ))}
     </li>
