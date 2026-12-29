@@ -5,6 +5,7 @@ import { SELECTION_ENABLED } from '@/config/features';
 import { useStores } from '@/hooks/useStores';
 import { CalibrationPanel } from '@/features/calibration/CalibrationPanel';
 import { MeasurementPanel } from '@/features/measurements/MeasurementPanel';
+import { MeasurementToolRail } from '@/features/measurements/MeasurementToolRail';
 import { SceneCanvas } from '@/features/scene/SceneCanvas';
 import { useWorkspacePage } from './hooks/useWorkspacePage';
 import { TopBar } from './TopBar';
@@ -42,6 +43,7 @@ export const WorkspacePage = observer(function WorkspacePage() {
               <ViewportControls>
                 <VideoPreview />
               </ViewportControls>
+              {workspace.step === 'measure' && <MeasurementToolRail />}
               {SELECTION_ENABLED && <SelectionMenu />}
             </>
           )}

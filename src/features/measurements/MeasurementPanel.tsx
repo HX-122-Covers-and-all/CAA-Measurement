@@ -6,7 +6,6 @@ import { useStores } from '@/hooks/useStores';
 import { calibrationMode } from '@/utils/calibrationModes';
 import { useMeasurementActions } from './hooks/useMeasurementActions';
 import { MeasurementRow } from './MeasurementRow';
-import { NewMeasurementMenu } from './NewMeasurementMenu';
 
 export const MeasurementPanel = observer(function MeasurementPanel() {
   const { calibration, measurements, workspace } = useStores();
@@ -38,20 +37,13 @@ export const MeasurementPanel = observer(function MeasurementPanel() {
             </span>
           </>
         }
-        action={
-          <NewMeasurementMenu
-            onStraight={measurements.startNew}
-            onCurve={measurements.startNewSlice}
-            onDiameter={measurements.startNewCircle}
-          />
-        }
       />
 
       {measurements.items.length === 0 ? (
         <div className="flex flex-1 flex-col items-center justify-center gap-1 px-6 py-10 text-center">
           <p className="text-sm font-medium">No measurements yet</p>
           <p className="text-sm text-gray-600">
-            Click New, then choose Straight to measure between two points, Curve to measure along a curved surface, or Diameter to measure a circle.
+            Use the bar on the right of the 3D view: Straight measures between two points, Diameter measures a circle, and Curve measures along a curved surface.
           </p>
         </div>
       ) : (
