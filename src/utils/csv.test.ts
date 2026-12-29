@@ -9,6 +9,7 @@ function line(overrides: Partial<Measurement> = {}): Measurement {
     kind: 'line',
     slice: null,
     circle: null,
+    spline: null,
     a: [0, 0, 0],
     b: [3, 4, 0],
     colorIndex: 0,

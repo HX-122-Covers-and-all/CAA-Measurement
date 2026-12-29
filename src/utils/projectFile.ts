@@ -1,5 +1,5 @@
 import type { Vec3 } from '@/types/geometry';
-import type { CircleFit, MeasureMode, PlaneSize, SliceCut, SliceResult, SliceStatus, Unit } from '@/types/measurement';
+import type { CircleFit, MeasureMode, PlaneSize, SliceCut, SliceResult, SliceStatus, SplineCurve, Unit } from '@/types/measurement';
 import {
   SAVE_VERSION,
   type ProjectFile,
@@ -9,6 +9,7 @@ import {
 } from '@/types/projectFile';
 import { circleThrough } from './circle';
 import { makeId } from './ids';
+import { knotCount } from './spline';
 import { UNITS } from './units';
 
 const MEASURE_MODES: readonly MeasureMode[] = ['euclidean', 'x', 'y', 'z'];
@@ -100,12 +101,26 @@ function parseCircle(raw: unknown): CircleFit | null {
   return raw.radius === true ? { points, radius: true } : { points };
 }
 
+/** A saved spline's curve, or null if it is unusable (the measurement then opens as a plain line). */
+function parseSpline(raw: unknown): SplineCurve | null {
+  if (!isObject(raw)) return null;
+  const controls = asVec3List(raw.controls);
+  const { knots } = raw;
+  if (!controls?.length || !Array.isArray(knots) || knots.length !== knotCount(controls.length + 2)) return null;
+  // They must run from 0 to 1 in order, or the curve is undefined.
+  const inOrder = knots.every((knot, i) => typeof knot === 'number' && knot > (i === 0 ? 0 : knots[i - 1]) && knot < 1);
+  return inOrder ? { controls, knots } : null;
+}
+
 function parseMeasurement(raw: unknown): SavedMeasurement | null {
   if (!isObject(raw)) return null;
   const slice = raw.kind === 'slice' ? parseSlice(raw.slice, asVec3(raw.a), asVec3(raw.b)) : null;
   const circle = raw.kind === 'circle' ? parseCircle(raw.circle) : null;
+  const spline = raw.kind === 'spline' ? parseSpline(raw.spline) : null;
   return {
-    ...(slice ? { kind: 'slice' as const, slice } : circle ? { kind: 'circle' as const, circle } : {}),
+    ...(slice ? { kind: 'slice' as const, slice } : {}),
+    ...(circle ? { kind: 'circle' as const, circle } : {}),
+    ...(spline ? { kind: 'spline' as const, spline } : {}),
     id: typeof raw.id === 'string' ? raw.id : makeId(),
     name: typeof raw.name === 'string' ? raw.name : 'Measurement',
     colorIndex: typeof raw.colorIndex === 'number' ? raw.colorIndex : 0,

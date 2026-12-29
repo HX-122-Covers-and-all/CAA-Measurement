@@ -8,6 +8,7 @@ import { distance, segmentLength } from '@/utils/geometry';
 import { makeId } from '@/utils/ids';
 import { MEASURE_COLORS } from '@/utils/measureColors';
 import { planeFrame, sliceLength, sliceModel, type PlaneFrame } from '@/utils/slice';
+import { splineLength } from '@/utils/spline';
 import { formatLength, sceneToUnit } from '@/utils/units';
 import type { RootStore } from './RootStore';
 
@@ -68,12 +69,13 @@ export class MeasurementStore {
   /**
    * Length of `m` in the display unit. For a line that is the given mode (defaulting to the row's chosen
    * mode); a slice reports the length of its cut outline, per its Arc/Loop setting; a circle reports `Ø <diameter>` or
-   * `R <radius>`, per its Diameter/Radius setting.
+   * `R <radius>`, per its Diameter/Radius setting; a spline reports the length along its curve.
    */
   formatValue(m: Measurement, mode: MeasureMode = m.selectedAxis): string {
     const scale = this.root.calibration.metersPerSceneUnit;
     if (!m.a || !m.b || scale === null) return '—';
     if (m.kind === 'circle') return this.formatCircle(m, m.circle?.radius ? 'radius' : 'diameter');
+    if (m.spline) return this.formatScene(splineLength(m.a, m.spline, m.b));
     const sceneLength = m.slice ? sliceLength(m.slice) : segmentLength(m.a, m.b, mode);
     return sceneLength === null ? '—' : this.formatScene(sceneLength);
   }
@@ -365,6 +367,7 @@ export class MeasurementStore {
       // The saved outline is in the old frame: drop it, and it is cut again once the model is there.
       slice: m.slice && { ...m.slice, viewDir: turn(m.slice.viewDir), start: remap(m.slice.start), end: remap(m.slice.end), result: null },
       circle: m.circle && { ...m.circle, points: m.circle.points.map(remap) },
+      spline: m.spline && { ...m.spline, controls: m.spline.controls.map(remap) },
     }));
   }
 
@@ -387,7 +390,7 @@ export class MeasurementStore {
     return {
       measurements: this.items
         .filter((m) => m.a && m.b)
-        .map(({ id, name, kind, slice, circle, colorIndex, visible, a, b, selectedAxis, createdAt }) => ({
+        .map(({ id, name, kind, slice, circle, spline, colorIndex, visible, a, b, selectedAxis, createdAt }) => ({
           id,
           name,
           colorIndex,
@@ -398,6 +401,7 @@ export class MeasurementStore {
           createdAt,
           ...(kind === 'slice' ? { kind, slice } : {}),
           ...(kind === 'circle' ? { kind, circle } : {}),
+          ...(kind === 'spline' ? { kind, spline } : {}),
         })),
       nextColorIndex: this.nextColorIndex,
     };
@@ -410,6 +414,7 @@ export class MeasurementStore {
       kind: m.kind ?? 'line',
       slice: m.slice ?? null,
       circle: m.circle ?? null,
+      spline: m.spline ?? null,
       // Saves made before the mode was stored reported the straight-line length.
       selectedAxis: m.selectedAxis ?? 'euclidean',
       createdAt: m.createdAt ?? Date.now(),
@@ -430,6 +435,7 @@ export class MeasurementStore {
       kind,
       slice: null,
       circle: kind === 'circle' ? { points: [] } : null,
+      spline: null,
       a: null,
       b: null,
       colorIndex: this.nextColorIndex,

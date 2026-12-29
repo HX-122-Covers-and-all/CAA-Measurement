@@ -1,5 +1,5 @@
 import type { Vec3 } from './geometry';
-import type { CircleFit, MeasureMode, MeasurementKind, SliceCut, Unit } from './measurement';
+import type { CircleFit, MeasureMode, MeasurementKind, SliceCut, SplineCurve, Unit } from './measurement';
 
 /**
  * Shape of the metadata JSON saved with a run. Older saves may lack optional fields;
@@ -27,6 +27,7 @@ export interface SavedMeasurement {
   kind?: MeasurementKind;
   slice?: SliceCut | null;
   circle?: CircleFit | null;
+  spline?: SplineCurve | null;
 }
 
 /**
