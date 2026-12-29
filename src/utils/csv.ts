@@ -1,5 +1,7 @@
-import type { Measurement, Unit } from '@/types/measurement';
-import { axisDelta, distance } from './geometry';
+import type { Vec3 } from '@/types/geometry';
+import type { Measurement, MeasureMode, Unit } from '@/types/measurement';
+import { calibrationMode } from './calibrationModes';
+import { axisDelta, distance, segmentLength } from './geometry';
 import { sliceLength } from './slice';
 import { sceneToUnit } from './units';
 
@@ -7,52 +9,95 @@ interface MeasurementsCsvInput {
   measurements: readonly Measurement[];
   metersPerSceneUnit: number | null;
   unit: Unit;
-  calibration: { length: number; unit: Unit } | null;
+  calibration: { length: number; unit: Unit; mode: MeasureMode } | null;
 }
 
-const HEADER = 'name,value,unit,dx,dy,dz,ax,ay,az,bx,by,bz,type';
+/** A measurement with both of its points placed. */
+type Placed = Measurement & { a: Vec3; b: Vec3 };
+
+interface Table {
+  title: string;
+  /** The lengths this kind of measurement can report. */
+  lengthColumns: readonly string[];
+  includes: (m: Placed) => boolean;
+  /** The length chosen on the row, then one per length column, in scene units; null when it can't be measured. */
+  lengths: (m: Placed) => { value: number | null; columns: readonly (number | null)[] };
+}
+
+/** The tables, left to right. */
+const TABLES: readonly Table[] = [
+  {
+    title: 'Straight',
+    lengthColumns: ['direct', 'dx', 'dy', 'dz'],
+    includes: (m) => m.kind === 'line',
+    lengths: (m) => ({
+      value: segmentLength(m.a, m.b, m.selectedAxis),
+      columns: [distance(m.a, m.b), axisDelta(m.a, m.b, 'x'), axisDelta(m.a, m.b, 'y'), axisDelta(m.a, m.b, 'z')],
+    }),
+  },
+  {
+    title: 'Diameter',
+    lengthColumns: ['radius', 'diameter'],
+    includes: (m) => m.kind === 'circle',
+    lengths: (m) => {
+      const radius = distance(m.a, m.b);
+      return { value: m.circle?.radius ? radius : 2 * radius, columns: [radius, 2 * radius] };
+    },
+  },
+  {
+    title: 'Curve',
+    lengthColumns: ['selected points', 'full curve'],
+    includes: (m) => m.kind === 'slice',
+    lengths: ({ slice }) => ({
+      value: slice && sliceLength(slice),
+      columns: [slice && sliceLength({ ...slice, loop: false }), slice && sliceLength({ ...slice, loop: true })],
+    }),
+  },
+];
 
 function quote(text: string): string {
   return `"${text.replace(/"/g, '""')}"`;
 }
 
-/** CSV of every visible, completed measurement. Lengths are in `unit`; points stay in scene units. */
+/**
+ * CSV of every visible, completed measurement: one table per kind, side by side with an empty column between them.
+ * A kind without measurements has no table. Lengths are in `unit`, and empty until the model is calibrated.
+ */
 export function buildMeasurementsCsv({
   measurements,
   metersPerSceneUnit,
   unit,
   calibration,
 }: MeasurementsCsvInput): string {
-  const toUnit = (sceneLength: number) =>
-    (metersPerSceneUnit === null ? sceneLength : sceneToUnit(sceneLength, metersPerSceneUnit, unit)).toFixed(2);
+  const toCell = (sceneLength: number | null) =>
+    metersPerSceneUnit === null || sceneLength === null
+      ? ''
+      : sceneToUnit(sceneLength, metersPerSceneUnit, unit).toFixed(2);
 
   const lines: string[] = [];
   if (calibration) {
-    lines.push(`"Calibration Ratio:",${calibration.length},${quote(calibration.unit)}`, '');
-  }
-  lines.push(HEADER);
-
-  for (const m of measurements) {
-    if (!m.visible || !m.a || !m.b) continue;
-    const isCircle = m.kind === 'circle';
-    const isRadius = isCircle && m.circle?.radius === true;
-    // A slice's value is the length of its cut outline; a circle's is its diameter or radius; dx, dy, dz stay the straight A-B offsets.
-    const length = m.slice ? sliceLength(m.slice) : isCircle && !isRadius ? 2 * distance(m.a, m.b) : distance(m.a, m.b);
-    const value = metersPerSceneUnit === null || length === null ? '' : toUnit(length);
-    const type = m.slice ? (m.slice.loop ? 'slice loop' : 'slice arc') : isRadius ? 'radius' : isCircle ? 'diameter' : 'line';
     lines.push(
-      [
-        quote(m.name),
-        value,
-        unit,
-        toUnit(axisDelta(m.a, m.b, 'x')),
-        toUnit(axisDelta(m.a, m.b, 'y')),
-        toUnit(axisDelta(m.a, m.b, 'z')),
-        ...m.a,
-        ...m.b,
-        quote(type),
-      ].join(','),
+      ['"Calibration"', calibration.length, calibration.unit, quote(calibrationMode(calibration.mode).name)].join(','),
+      '',
     );
+  }
+
+  const placed = measurements.filter((m): m is Placed => m.visible && m.a !== null && m.b !== null);
+  // Each table as a grid of cells: its title, its header, then a row per measurement.
+  const grids = TABLES.flatMap((table) => {
+    const rows = placed.filter(table.includes).map((m) => {
+      const { value, columns } = table.lengths(m);
+      return [quote(m.name), toCell(value), ...columns.map(toCell), unit];
+    });
+    if (rows.length === 0) return [];
+    const header = ['name', 'value', ...table.lengthColumns, 'unit'];
+    return [[header.map((_, column) => (column === 0 ? table.title : '')), header, ...rows]];
+  });
+
+  // Shorter tables are padded with empty cells, so the ones to their right stay in their columns.
+  const height = Math.max(0, ...grids.map((grid) => grid.length));
+  for (let row = 0; row < height; row++) {
+    lines.push(grids.map((grid) => (grid[row] ?? grid[0].map(() => '')).join(',')).join(',,'));
   }
   return `${lines.join('\n')}\n`;
 }

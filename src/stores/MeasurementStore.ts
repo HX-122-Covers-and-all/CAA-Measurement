@@ -124,7 +124,7 @@ export class MeasurementStore {
       measurements: this.items,
       metersPerSceneUnit: calibration.metersPerSceneUnit,
       unit: workspace.displayUnit,
-      calibration: calibration.length === null ? null : { length: calibration.length, unit: calibration.unit },
+      calibration: calibration.length === null ? null : { length: calibration.length, unit: calibration.unit, mode: calibration.mode },
     });
   }
 

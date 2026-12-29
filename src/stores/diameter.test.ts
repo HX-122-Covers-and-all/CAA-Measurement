@@ -139,13 +139,12 @@ describe('Diameter measurement', () => {
     root.viewer.endDrag();
   });
 
-  it('exports the diameter to CSV as a "diameter" row with the same value', () => {
+  it('exports the diameter to CSV with the same value', () => {
     placeDiameter(root, [onCircle(0.25, 0), onCircle(0.25, deg(120)), onCircle(0.25, deg(240))]);
     const row = root.measurements.csv.split('\n').find((line) => line.startsWith('"Diameter 1"'))!;
     const cells = row.split(',');
     expect(cells[1]).toBe('50.00');
-    expect(cells[2]).toBe('cm');
-    expect(cells[cells.length - 1]).toBe('"diameter"');
+    expect(cells.slice(2, 5)).toEqual(['25.00', '50.00', 'cm']);
   });
 
   it('is the same diameter after saving and opening the project', () => {
@@ -191,12 +190,11 @@ describe('Diameter measurement', () => {
       expect(root.measurements.formatValue(current(m.id))).toBe('R 30.0 cm');
     });
 
-    it('exports a "radius" row with the radius value', () => {
+    it('exports the radius as the value', () => {
       const m = place();
       root.measurements.setCircleRadius(m.id, true);
       const cells = root.measurements.csv.split('\n').find((line) => line.startsWith('"Diameter 1"'))!.split(',');
       expect(cells[1]).toBe('25.00');
-      expect(cells[cells.length - 1]).toBe('"radius"');
     });
 
     it('keeps Radius after saving and opening the project', () => {
