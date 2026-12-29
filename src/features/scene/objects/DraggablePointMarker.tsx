@@ -8,7 +8,7 @@ import type { DragTarget } from '@/types/workspace';
 import { cn } from '@/utils/cn';
 import { usePointDrag } from '../hooks/usePointDrag';
 import { CrosshairIcon } from './CrosshairIcon';
-import { PointLoupe } from './PointLoupe';
+import { /* AreaLoupe, */ PointLoupe } from './PointLoupe';
 
 interface DraggablePointMarkerProps {
   target: DragTarget;
@@ -35,7 +35,7 @@ interface DraggablePointMarkerProps {
 
 /**
  * A handle that can be dragged. A point on the model (anything but a square or icon handle) shows a crosshair while
- * hovered and a magnifier while dragged, so it can be placed precisely.
+ * hovered and a magnifier beside it while dragged, so it can be placed precisely.
  */
 export const DraggablePointMarker = observer(function DraggablePointMarker({
   target,
@@ -60,7 +60,13 @@ export const DraggablePointMarker = observer(function DraggablePointMarker({
 
   return (
     <>
-    {isDragged && <PointLoupe point={position} />}
+    {isDragged && (
+      <>
+        <PointLoupe point={position} />
+        {/* Left side preview, switched off for now. */}
+        {/* <AreaLoupe point={position} /> */}
+      </>
+    )}
     <Html position={position} center zIndexRange={hollow ? [96, 0] : [100, 0]}>
       <span
         role="presentation"
