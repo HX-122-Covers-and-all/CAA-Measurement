@@ -2,7 +2,7 @@ import { observer } from 'mobx-react-lite';
 import { useStores } from '@/hooks/useStores';
 import type { Measurement } from '@/types/measurement';
 import type { Axis } from '@/types/geometry';
-import { measuredSegment, midpoint } from '@/utils/geometry';
+import { axisLegs, centroid, measuredSegment, midpoint } from '@/utils/geometry';
 import { measureColor } from '@/utils/measureColors';
 import { AxisGuides } from './AxisGuides';
 import { CircleObject } from './CircleObject';
@@ -32,13 +32,22 @@ export const MeasurementObject = observer(function MeasurementObject({ measureme
   const mode = m.selectedAxis;
   const [from, to] = measuredSegment(m.a, m.b, mode);
   // The selected axis is already drawn as the solid line, so its dashed guide would only duplicate it.
+  const legs = axisLegs(m.a, m.b);
   const guideAxes = AXES.filter((axis) => axis !== mode);
 
   return (
     <group>
       {mode !== 'euclidean' && isSelected && <SegmentLine a={m.a} b={m.b} color={color} dashed />}
       <SegmentLine a={from} b={to} color={color} highlighted={isSelected && !viewer.isDragging} />
-      <ValueLabel position={midpoint(from, to)} color={color} text={measurements.formatValue(m)} emphasized={isSelected} />
+      {/* On the side away from the axis guides and their labels. */}
+      <ValueLabel
+        position={midpoint(from, to)}
+        along={[from, to]}
+        awayFrom={centroid([...legs.y, ...legs.z])}
+        color={color}
+        text={measurements.formatValue(m)}
+        emphasized={isSelected}
+      />
       {isSelected ? (
         <>
           <DraggablePointMarker target={{ kind: 'measurement', id: m.id, end: 'a' }} position={m.a} color={color} />

@@ -1,6 +1,6 @@
 /**
  * Colours cycled through for measurements, indexed by `Measurement.colorIndex`.
- * Each is dark enough for white label text (WCAG AA).
+ * Each is dark enough to read as label text on white (WCAG AA).
  */
 export const MEASURE_COLORS = ['#2563eb', '#7c3aed', '#0f766e', '#db2777', '#c2410c', '#0e7490'] as const;
 

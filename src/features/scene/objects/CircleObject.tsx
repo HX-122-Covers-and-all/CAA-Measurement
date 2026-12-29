@@ -55,7 +55,13 @@ export const CircleObject = observer(function CircleObject({ measurement: m }: {
       )}
       {/* The measured line keeps its full colour when selected; only the outline gets the white core. */}
       <SegmentLine a={m.b} b={opposite} color={color} />
-      <ValueLabel position={midpoint(m.a, m.b)} color={color} text={measurements.formatValue(m)} emphasized={isSelected} />
+      <ValueLabel
+        position={midpoint(m.a, m.b)}
+        along={[m.a, m.b]}
+        color={color}
+        text={measurements.formatValue(m)}
+        emphasized={isSelected}
+      />
       <PointMarker position={m.a} color={color} hollow />
       {points.map((point, index) =>
         isSelected ? (

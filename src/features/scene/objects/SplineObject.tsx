@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { observer } from 'mobx-react-lite';
 import { useStores } from '@/hooks/useStores';
 import type { Measurement } from '@/types/measurement';
+import { centroid, neighbours } from '@/utils/geometry';
 import { measureColor } from '@/utils/measureColors';
 import { splineCurve } from '@/utils/spline';
 import { ControlPolygon } from './ControlPolygon';
@@ -27,7 +28,7 @@ export const SplineObject = observer(function SplineObject({ measurement: m }: {
 
   const isSelected = measurements.isSelected(m.id);
   // Towards the end, so the label does not cover a lone control point when the curve is nearly flat.
-  const labelAt = path[Math.floor(path.length * 0.75)];
+  const labelIndex = Math.floor(path.length * 0.75);
 
   return (
     <group>
@@ -36,7 +37,15 @@ export const SplineObject = observer(function SplineObject({ measurement: m }: {
       {isSelected && !viewer.isDragging && (
         <Line points={path} color="#ffffff" lineWidth={1.2} depthTest={false} renderOrder={999} />
       )}
-      <ValueLabel position={labelAt} color={color} text={measurements.formatValue(m)} emphasized={isSelected} />
+      {/* On the outer side of the bend, where the curve does not come back under it. */}
+      <ValueLabel
+        position={path[labelIndex]}
+        along={neighbours(path, labelIndex)}
+        awayFrom={centroid(path)}
+        color={color}
+        text={measurements.formatValue(m)}
+        emphasized={isSelected}
+      />
       {isSelected ? (
         <>
           <DraggablePointMarker

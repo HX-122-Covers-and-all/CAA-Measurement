@@ -36,6 +36,22 @@ export function measuredSegment(a: Vec3, b: Vec3, mode: MeasureMode): [Vec3, Vec
   return axisLegs(a, b)[mode];
 }
 
+/** The average of some points. */
+export function centroid(points: readonly Vec3[]): Vec3 {
+  const sum: Vec3 = [0, 0, 0];
+  for (const p of points) {
+    sum[0] += p[0];
+    sum[1] += p[1];
+    sum[2] += p[2];
+  }
+  return [sum[0] / points.length, sum[1] / points.length, sum[2] / points.length];
+}
+
+/** The points either side of `index` on a path, which give the path's direction there. */
+export function neighbours(path: readonly Vec3[], index: number): [Vec3, Vec3] {
+  return [path[Math.max(index - 1, 0)], path[Math.min(index + 1, path.length - 1)]];
+}
+
 export function midpoint(a: Vec3, b: Vec3): Vec3 {
   return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2];
 }

@@ -4,7 +4,7 @@ import { observer } from 'mobx-react-lite';
 import { useStores } from '@/hooks/useStores';
 import type { Vec3 } from '@/types/geometry';
 import type { Measurement } from '@/types/measurement';
-import { midpoint } from '@/utils/geometry';
+import { centroid, midpoint, neighbours } from '@/utils/geometry';
 import { measureColor } from '@/utils/measureColors';
 import { CutPlane } from './CutPlane';
 import { DraggablePointMarker } from './DraggablePointMarker';
@@ -38,7 +38,8 @@ export const SliceObject = observer(function SliceObject({ measurement: m }: { m
   const measured = result && (slice.loop ? result.loop : result.arc);
   // Nothing to draw when the cut found no outline: show the straight line A-B instead, as a hint.
   const path: Vec3[] | null = measured && measured.length >= 2 ? measured : null;
-  const labelAt = path ? path[Math.floor(path.length / 2)] : midpoint(m.a, m.b);
+  const middle = path ? Math.floor(path.length / 2) : 0;
+  const labelAt = path ? path[middle] : midpoint(m.a, m.b);
   // Where the measured part really begins and ends: S and E, or where the plane's edge cuts them off.
   const ends = { start: result?.start ?? slice?.start ?? m.a, end: result?.end ?? slice?.end ?? m.b };
   const plane = adjusting ? measurements.slicePlane(m) : null;
@@ -60,7 +61,15 @@ export const SliceObject = observer(function SliceObject({ measurement: m }: { m
       ) : (
         <SegmentLine a={m.a} b={m.b} color={color} dashed />
       )}
-      <ValueLabel position={labelAt} color={color} text={measurements.formatValue(m)} emphasized={isSelected} />
+      {/* On the outer side of the bend, where the outline does not curve back under it. */}
+      <ValueLabel
+        position={labelAt}
+        along={path ? neighbours(path, middle) : [m.a, m.b]}
+        awayFrom={path ? centroid(path) : undefined}
+        color={color}
+        text={measurements.formatValue(m)}
+        emphasized={isSelected}
+      />
 
       {isSelected && slice && (
         <>
