@@ -1,6 +1,6 @@
 import { makeAutoObservable } from 'mobx';
 import type { Vec3 } from '@/types/geometry';
-import type { Unit, ViewInfo } from '@/types/measurement';
+import type { Unit } from '@/types/measurement';
 import type { Hint, Step } from '@/types/workspace';
 import { calibrationMode } from '@/utils/calibrationModes';
 import type { RootStore } from './RootStore';
@@ -51,6 +51,9 @@ export class WorkspaceStore {
 
   get hint(): Hint | null {
     const { calibration, measurements, viewer } = this.root;
+    if (viewer.drag?.target.kind === 'control') {
+      return { text: 'Drag the control point outwards to bend the curve more, inwards to bend it less', tone: 'active' };
+    }
     if (viewer.isDragging) return { text: 'Drag to move the point, release to drop it', tone: 'active' };
 
     if (this.step === 'calibrate') {
@@ -68,23 +71,19 @@ export class WorkspaceStore {
           tone: 'active',
         };
       }
+      if (placing?.kind === 'spline') {
+        const text = !placing.a
+          ? 'Click the start of the curve'
+          : !placing.spline
+            ? 'Click the next point along the curve'
+            : `Click to add another point, right-click to finish · ${placing.spline.controls.length + 1} placed`;
+        return { text, tone: 'active' };
+      }
       if (placing?.a) {
-        return {
-          text:
-            placing.kind === 'slice'
-              ? 'Click the end point · the cut plane runs through both points along your current view'
-              : 'Click to place the end point',
-          tone: 'active',
-        };
+        return { text: 'Click to place the end point', tone: 'active' };
       }
       if (placing) {
-        return {
-          text:
-            placing.kind === 'slice'
-              ? 'Look straight across the part you want to cut, then click the start point'
-              : 'Click the model to place the start point',
-          tone: 'active',
-        };
+        return { text: 'Click the model to place the start point', tone: 'active' };
       }
       if (measurements.selected?.kind === 'slice') {
         return {
@@ -93,6 +92,9 @@ export class WorkspaceStore {
             : 'Drag the start and end points along the cut to choose the length',
           tone: 'active',
         };
+      }
+      if (measurements.selected?.kind === 'spline') {
+        return { text: 'Drag the control points to bend the curve, or the ends to move them', tone: 'active' };
       }
       if (measurements.selected?.kind === 'circle') {
         return {
@@ -127,9 +129,9 @@ export class WorkspaceStore {
     this.mode = 'measure';
   }
 
-  placePoint(point: Vec3, view?: ViewInfo) {
+  placePoint(point: Vec3) {
     if (this.step === 'calibrate') this.root.calibration.placePoint(point);
-    else if (this.step === 'measure') this.root.measurements.placePoint(point, view);
+    else if (this.step === 'measure') this.root.measurements.placePoint(point);
   }
 
   /** Esc: stop whatever point placement is in progress. */

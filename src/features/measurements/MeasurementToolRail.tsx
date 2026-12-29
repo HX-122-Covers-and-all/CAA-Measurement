@@ -13,7 +13,7 @@ export const MeasurementToolRail = observer(function MeasurementToolRail() {
   const tools: { kind: MeasurementKind; label: string; icon: LucideIcon; start: () => void }[] = [
     { kind: 'line', label: 'Straight', icon: Ruler, start: measurements.startNew },
     { kind: 'circle', label: 'Diameter', icon: Diameter, start: measurements.startNewCircle },
-    { kind: 'slice', label: 'Curve', icon: Spline, start: measurements.startNewSlice },
+    { kind: 'spline', label: 'Spline', icon: Spline, start: measurements.startNewSpline },
   ];
 
   return (

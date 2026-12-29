@@ -43,7 +43,7 @@ export const MeasurementPanel = observer(function MeasurementPanel() {
         <div className="flex flex-1 flex-col items-center justify-center gap-1 px-6 py-10 text-center">
           <p className="text-sm font-medium">No measurements yet</p>
           <p className="text-sm text-gray-600">
-            Use the bar on the right of the 3D view: Straight measures between two points, Diameter measures a circle, and Curve measures along a curved surface.
+            Use the bar on the right of the 3D view: Straight measures between two points, Diameter measures a circle, and Spline measures along a curve through the points you click.
           </p>
         </div>
       ) : (

@@ -1,6 +1,5 @@
 import { useEffect } from 'react';
 import { useThree } from '@react-three/fiber';
-import { Vector3 } from 'three';
 import { SELECTION_ENABLED } from '@/config/features';
 import { useStores } from '@/hooks/useStores';
 import type { Vec3 } from '@/types/geometry';
@@ -10,7 +9,7 @@ import { pickEntity, pickModelPoint } from '@/utils/picking';
 /** A press that moves less than this, and is released within CLICK_MAX_MS, counts as a click. */
 const CLICK_TOLERANCE_PX = 15;
 const CLICK_MAX_MS = 500;
-/** Right-drag pans the camera, so a right-click must barely move to open the menu. */
+/** Right-drag pans the camera, so a right-click must barely move to finish a spline or open the menu. */
 const RIGHT_CLICK_TOLERANCE_PX = 5;
 
 interface Press {
@@ -31,6 +30,7 @@ const FILTERS: readonly SelectionFilter[] = ['point', 'edge', 'face'];
  *
  * While a point is being placed, a click places it. Otherwise (measuring) hovering previews and
  * clicking selects whatever the selection filter picks, and a right-click opens the selection menu.
+ * A spline takes any number of clicks; a right-click anywhere in the view finishes it.
  */
 export function useModelPointer() {
   const { model, viewer, workspace, measurements, selection } = useStores();
@@ -51,6 +51,8 @@ export function useModelPointer() {
       model.scene
         ? pickEntity(filter, event.clientX, event.clientY, camera, canvas, model.scene, viewer.snapToEdges)
         : null;
+
+    const isPlacingSpline = () => workspace.step === 'measure' && measurements.placing?.kind === 'spline';
 
     const clearHover = () => {
       pendingMove = null;
@@ -78,7 +80,7 @@ export function useModelPointer() {
     const onDown = (event: PointerEvent) => {
       const down = { x: event.clientX, y: event.clientY, time: Date.now(), pointerId: event.pointerId };
       if (event.button === 2) {
-        rightPress = SELECTION_ENABLED && workspace.step === 'measure' ? down : null;
+        rightPress = isPlacingSpline() || (SELECTION_ENABLED && workspace.step === 'measure') ? down : null;
         return;
       }
       if (event.button !== 0 || !(workspace.isPlacingPoint || selection.isActive)) return;
@@ -96,6 +98,10 @@ export function useModelPointer() {
         const down = rightPress;
         rightPress = null;
         if (!down || viewer.isDragging || !isClick(event, down, RIGHT_CLICK_TOLERANCE_PX)) return;
+        if (isPlacingSpline()) {
+          measurements.finishSpline();
+          return;
+        }
         const options: SelectionMenuState['options'] = {};
         for (const filter of FILTERS) {
           const entity = pickSelectable(event, filter);
@@ -111,8 +117,7 @@ export function useModelPointer() {
 
       if (workspace.isPlacingPoint) {
         const point = pick(event);
-        // A slice's cutting plane is taken from the way the camera looks at this click.
-        if (point) workspace.placePoint(point, { direction: camera.getWorldDirection(new Vector3()).toArray() });
+        if (point) workspace.placePoint(point);
       } else if (selection.isActive) {
         const additive = event.ctrlKey || event.metaKey || event.shiftKey;
         const entity = pickSelectable(event, selection.filter);
@@ -144,10 +149,12 @@ export function useModelPointer() {
       canvas.removeEventListener('pointercancel', onCancel);
       canvas.removeEventListener('contextmenu', onContextMenu);
     };
-  }, [camera, gl, model, viewer, workspace, selection]);
+  }, [camera, gl, model, viewer, workspace, measurements, selection]);
 
   return {
-    onPointerMissed() {
+    onPointerMissed(event: MouseEvent) {
+      // The right-click that finishes a spline must not deselect it again.
+      if (event.type === 'contextmenu') return;
       if (workspace.step === 'measure') measurements.select(null);
     },
   };

@@ -65,7 +65,8 @@ export interface PlaneSize {
 }
 
 /**
- * A slice measurement's settings. A and B (the measurement's points) set the plane: it runs through them and
+ * A slice ("Curve") measurement's settings. New ones can no longer be made, splines replaced them, but saved ones
+ * still open and can be adjusted. A and B (the measurement's points) set the plane: it runs through them and
  * contains the viewing direction. `start` and `end` then choose which part of the cut outline is measured.
  */
 export interface SliceCut {
@@ -92,11 +93,6 @@ export interface SliceCut {
   loop: boolean;
   /** The latest cut; null until A and B are both placed. */
   result: SliceResult | null;
-}
-
-/** Which way the camera looks; a slice's cutting plane is taken from this when it is placed. */
-export interface ViewInfo {
-  direction: Vec3;
 }
 
 export interface Measurement {

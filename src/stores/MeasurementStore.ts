@@ -1,6 +1,6 @@
 import { makeAutoObservable, observableShallow } from 'mobx';
 import type { PointEnd, Vec3 } from '@/types/geometry';
-import type { MeasureMode, Measurement, MeasurementKind, PlaneSize, SliceCut, ViewInfo } from '@/types/measurement';
+import type { MeasureMode, Measurement, MeasurementKind, PlaneSize, SliceCut } from '@/types/measurement';
 import type { SavedMeasurement } from '@/types/projectFile';
 import { buildMeasurementsCsv } from '@/utils/csv';
 import { circleThrough, type Circle } from '@/utils/circle';
@@ -8,7 +8,7 @@ import { distance, segmentLength } from '@/utils/geometry';
 import { makeId } from '@/utils/ids';
 import { MEASURE_COLORS } from '@/utils/measureColors';
 import { planeFrame, sliceLength, sliceModel, type PlaneFrame } from '@/utils/slice';
-import { splineLength } from '@/utils/spline';
+import { fitSpline, splineLength } from '@/utils/spline';
 import { formatLength, sceneToUnit } from '@/utils/units';
 import type { RootStore } from './RootStore';
 
@@ -135,9 +135,9 @@ export class MeasurementStore {
     this.begin('line');
   }
 
-  /** Adds a slice: click two points, and the plane through them along the view cuts the model there. */
-  startNewSlice() {
-    this.begin('slice');
+  /** Adds a spline: click its start and any number of points it passes through, then `finishSpline`. */
+  startNewSpline() {
+    this.begin('spline');
   }
 
   /** Adds a circle: click 3 points on the circle. */
@@ -155,8 +155,7 @@ export class MeasurementStore {
     }
   }
 
-  /** `view` is where the camera was at the click; a slice's cutting plane is taken from it. */
-  placePoint(point: Vec3, view?: ViewInfo) {
+  placePoint(point: Vec3) {
     const placing = this.placing;
     if (!placing) return;
     if (placing.kind === 'circle' && placing.circle) {
@@ -176,24 +175,28 @@ export class MeasurementStore {
       this.update(placing.id, { a: point });
       return;
     }
-    const slice: SliceCut | null =
-      placing.kind === 'slice' && view
-        ? {
-            viewDir: view.direction,
-            tilt: 0,
-            offset: 0,
-            size: null,
-            // The measured part starts out as the stretch between the two clicks.
-            start: placing.a,
-            end: point,
-            // Which way round S to E runs is decided at the first cut (the shorter way) and kept from then on.
-            ccw: null,
-            flipped: false,
-            loop: false,
-            result: null,
-          }
-        : null;
-    this.update(placing.id, slice ? { b: point, slice } : { b: point });
+    if (placing.kind === 'spline') {
+      // A double click would put two points in one spot, which gives no curve: wait for another.
+      const clicked = placing.spline?.controls ?? [];
+      if (distance(clicked[clicked.length - 1] ?? placing.a, point) === 0) return;
+      this.update(placing.id, { spline: { controls: [...clicked, point], knots: [] } });
+      return;
+    }
+    this.update(placing.id, { b: point });
+    this.finishPlacing(placing.id);
+  }
+
+  /** Ends the spline being placed at the last point clicked. With fewer than two points there is none, so it is discarded. */
+  finishSpline() {
+    const placing = this.placing;
+    if (placing?.kind !== 'spline') return;
+    if (!placing.a || !placing.spline) {
+      this.cancelPlacing();
+      return;
+    }
+    // The clicks are all on the curve; from here on it is shaped by its control points.
+    const clicks = [placing.a, ...placing.spline.controls];
+    this.update(placing.id, { b: clicks[clicks.length - 1], spline: fitSpline(clicks) });
     this.finishPlacing(placing.id);
   }
 
@@ -433,8 +436,8 @@ export class MeasurementStore {
     const measurement: Measurement = {
       id: makeId(),
       name:
-        kind === 'slice'
-          ? `Curve ${this.items.filter((m) => m.kind === 'slice').length + 1}`
+        kind === 'spline'
+          ? `Spline ${this.items.filter((m) => m.kind === 'spline').length + 1}`
           : kind === 'circle'
             ? `Diameter ${this.items.filter((m) => m.kind === 'circle').length + 1}`
             : `Measurement ${this.items.length + 1}`,
