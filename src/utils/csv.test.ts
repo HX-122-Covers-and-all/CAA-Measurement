@@ -64,6 +64,11 @@ describe('buildMeasurementsCsv', () => {
     ]);
   });
 
+  it('gives a spline its length along the curve and the straight distance between its ends', () => {
+    const flat = line({ name: 'Edge', kind: 'spline', spline: { controls: [[1.5, 2, 0]], knots: [] } });
+    expect(build([flat])).toEqual(['Spline,,,,', 'name,value,along curve,straight,unit', '"Edge",5.00,5.00,5.00,m']);
+  });
+
   it('leaves the full curve empty when the cut is not a closed loop', () => {
     expect(build([curve(false, { status: 'open', loopLength: null })])[2]).toBe('"Back",6.00,6.00,,m');
     expect(build([curve(true)])[2]).toBe('"Back",20.00,6.00,20.00,m');

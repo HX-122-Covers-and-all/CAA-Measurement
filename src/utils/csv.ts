@@ -3,6 +3,7 @@ import type { Measurement, MeasureMode, Unit } from '@/types/measurement';
 import { calibrationMode } from './calibrationModes';
 import { axisDelta, distance, segmentLength } from './geometry';
 import { sliceLength } from './slice';
+import { splineLength } from './spline';
 import { sceneToUnit } from './units';
 
 interface MeasurementsCsvInput {
@@ -42,6 +43,15 @@ const TABLES: readonly Table[] = [
     lengths: (m) => {
       const radius = distance(m.a, m.b);
       return { value: m.circle?.radius ? radius : 2 * radius, columns: [radius, 2 * radius] };
+    },
+  },
+  {
+    title: 'Spline',
+    lengthColumns: ['along curve', 'straight'],
+    includes: (m) => m.kind === 'spline',
+    lengths: ({ a, b, spline }) => {
+      const length = spline && splineLength(a, spline, b);
+      return { value: length, columns: [length, distance(a, b)] };
     },
   },
   {
