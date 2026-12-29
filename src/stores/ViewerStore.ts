@@ -38,9 +38,9 @@ export class ViewerStore {
     return this.drag !== null;
   }
 
-  /** The normal pointer, also while placing points (the snap dot shows where a click lands). */
-  get cursor(): 'grabbing' | 'default' {
-    return this.isDragging ? 'grabbing' : 'default';
+  /** Hidden while a point is dragged: its crosshair and the magnifiers show where it is. A slice's plane has neither. */
+  get cursor(): 'none' | 'default' {
+    return this.drag && this.drag.target.kind !== 'plane' ? 'none' : 'default';
   }
 
   /** The snap ring is shown only while a click would place a point. */

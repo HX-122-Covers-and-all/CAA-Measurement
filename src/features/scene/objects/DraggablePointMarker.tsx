@@ -69,9 +69,11 @@ export const DraggablePointMarker = observer(function DraggablePointMarker({
         onPointerDown={onPointerDown}
         onDragStart={(event) => event.preventDefault()}
         className={cn(
-          'group flex cursor-grab items-center justify-center font-semibold shadow-md',
+          'group flex items-center justify-center font-semibold shadow-md',
           compact ? 'border-2 text-[10px]' : 'border-[3px] text-[11px]',
-          'transition-transform select-none hover:scale-125 active:cursor-grabbing',
+          'transition-transform select-none hover:scale-125',
+          // The crosshair stands in for the pointer; handles without one keep the arrow.
+          isPoint ? 'cursor-none' : 'cursor-default',
           square ? 'rounded-md' : 'rounded-full',
           label || Icon ? (compact ? 'size-5' : 'size-6') : compact ? 'size-3.5' : 'size-4',
           hollow ? 'bg-white' : 'border-white text-white',
