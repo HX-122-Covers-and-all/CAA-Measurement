@@ -1,6 +1,7 @@
 import { observer } from 'mobx-react-lite';
 import { Download, Pencil } from 'lucide-react';
 import { PanelHeader } from '@/components/PanelHeader';
+import { UnitSelect } from '@/components/UnitSelect';
 import { Button } from '@/components/ui/Button';
 import { useStores } from '@/hooks/useStores';
 import { calibrationMode } from '@/utils/calibrationModes';
@@ -37,6 +38,7 @@ export const MeasurementPanel = observer(function MeasurementPanel() {
             </span>
           </>
         }
+        action={<UnitSelect />}
       />
 
       {measurements.items.length === 0 ? (

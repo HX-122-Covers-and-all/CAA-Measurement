@@ -5,14 +5,12 @@ import { Link } from 'react-router';
 import { LogoMark } from '@/components/Logo';
 import { Button } from '@/components/ui/Button';
 import { Dropzone } from '@/components/ui/Dropzone';
-import { Select } from '@/components/ui/Select';
 import { CalibrationPanel } from '@/features/calibration/CalibrationPanel';
 import { MeasurementPanel } from '@/features/measurements/MeasurementPanel';
 import { SceneCanvas } from '@/features/scene/SceneCanvas';
 import { ViewportControls } from '@/features/workspace/ViewportControls';
 import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts';
 import { useStores } from '@/hooks/useStores';
-import { UNITS } from '@/utils/units';
 import { SettingsMenu } from '@/features/workspace/SettingsMenu';
 
 /** Standalone page: pick a local GLB and go straight into scale setting and measuring. */
@@ -65,15 +63,6 @@ export const TestUploadPage = observer(function TestUploadPage() {
           <span className="font-semibold text-gray-900">Test upload</span>
         </div>
         <div className="flex items-center gap-3">
-          {workspace.step !== 'upload' && (
-            <Select
-              label="Units"
-              hideLabel
-              value={workspace.displayUnit}
-              options={UNITS}
-              onChange={workspace.setDisplayUnit}
-            />
-          )}
           {hasModel && (
             <Button size="sm" onClick={clearModel}>
               Load another model

@@ -1,5 +1,6 @@
 import { observer } from 'mobx-react-lite';
 import { PanelHeader } from '@/components/PanelHeader';
+import { UnitSelect } from '@/components/UnitSelect';
 import { Button } from '@/components/ui/Button';
 import { TextField } from '@/components/ui/TextField';
 import { useStores } from '@/hooks/useStores';
@@ -22,6 +23,7 @@ export const CalibrationPanel = observer(function CalibrationPanel() {
       <PanelHeader
         title="Calibration"
         description="Click two points whose real distance you know, then choose whether it is the absolute, horizontal, vertical or depth distance."
+        action={<UnitSelect />}
       />
 
       <ol className="flex flex-1 flex-col gap-4 overflow-y-auto p-5">

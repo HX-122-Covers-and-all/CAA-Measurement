@@ -4,9 +4,7 @@ import { Link } from 'react-router';
 import { LogoMark } from '@/components/Logo';
 import { Button } from '@/components/ui/Button';
 import { Menu } from '@/components/ui/Menu';
-import { Select } from '@/components/ui/Select';
 import { useStores } from '@/hooks/useStores';
-import { UNITS } from '@/utils/units';
 import { SaveStatus } from './SaveStatus';
 import { SettingsMenu } from './SettingsMenu';
 import { StepIndicator } from './StepIndicator';
@@ -37,15 +35,6 @@ export const TopBar = observer(function TopBar() {
 
       <div className="flex items-center gap-3">
         <SaveStatus className="hidden sm:flex" />
-        {workspace.step !== 'upload' && (
-          <Select
-            label="Units"
-            hideLabel
-            value={workspace.displayUnit}
-            options={UNITS}
-            onChange={workspace.setDisplayUnit}
-          />
-        )}
         {workspace.step !== 'upload' && (
           <Menu
             triggerIcon={Download}
