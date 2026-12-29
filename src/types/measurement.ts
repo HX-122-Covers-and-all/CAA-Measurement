@@ -111,6 +111,8 @@ export interface Measurement {
   b: Vec3 | null;
   colorIndex: number;
   visible: boolean;
+  /** The user's comment, shown under the value. */
+  note?: string;
   selectedAxis: MeasureMode;
   createdAt: number;
 }

@@ -17,7 +17,7 @@ import { ValueLabel } from './ValueLabel';
  * selected, all of its points can be dragged (the hollow control points set how it bends) and dash-dot lines join them.
  */
 export const SplineObject = observer(function SplineObject({ measurement: m }: { measurement: Measurement }) {
-  const { measurements, viewer } = useStores();
+  const { annotations, measurements, viewer } = useStores();
   const { a, b, spline } = m;
   const path = useMemo(() => (a && spline && b ? splineCurve(a, spline, b) : null), [a, spline, b]);
   const polygon = useMemo(() => (a && spline && b ? [a, ...spline.controls, b] : null), [a, spline, b]);
@@ -45,6 +45,7 @@ export const SplineObject = observer(function SplineObject({ measurement: m }: {
         color={color}
         text={measurements.formatValue(m)}
         emphasized={isSelected}
+        note={annotations.visible ? m.note : undefined}
       />
       {isSelected ? (
         <>

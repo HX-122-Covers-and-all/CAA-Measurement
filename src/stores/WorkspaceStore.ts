@@ -45,12 +45,12 @@ export class WorkspaceStore {
   /** True when a click on the model will place a point. */
   get isPlacingPoint(): boolean {
     if (this.step === 'calibrate') return this.root.calibration.isPicking;
-    if (this.step === 'measure') return this.root.measurements.isPlacing;
+    if (this.step === 'measure') return this.root.measurements.isPlacing || this.root.annotations.isPlacing;
     return false;
   }
 
   get hint(): Hint | null {
-    const { calibration, measurements, viewer } = this.root;
+    const { annotations, calibration, measurements, viewer } = this.root;
     if (viewer.drag?.target.kind === 'control') {
       return { text: 'Drag the control point outwards to bend the curve more, inwards to bend it less', tone: 'active' };
     }
@@ -64,6 +64,8 @@ export class WorkspaceStore {
     }
 
     if (this.step === 'measure') {
+      if (annotations.isPlacing) return { text: 'Click the model or the floor to place the annotation', tone: 'active' };
+      if (annotations.draftPoint || annotations.editingId) return { text: 'Type the note, then press Enter', tone: 'active' };
       const placing = measurements.placing;
       if (placing?.kind === 'circle') {
         return {
@@ -111,6 +113,7 @@ export class WorkspaceStore {
     if (!this.canOpenStep(step) || step === this.step) return;
     if (step === 'calibrate') {
       this.root.measurements.cancelPlacing();
+      this.root.annotations.cancel();
       this.root.calibration.beginEdit();
       this.mode = 'calibrate';
     } else if (step === 'measure') {
@@ -131,12 +134,14 @@ export class WorkspaceStore {
 
   placePoint(point: Vec3) {
     if (this.step === 'calibrate') this.root.calibration.placePoint(point);
+    else if (this.root.annotations.isPlacing) this.root.annotations.placePoint(point);
     else if (this.step === 'measure') this.root.measurements.placePoint(point);
   }
 
   /** Esc: stop whatever point placement is in progress. */
   cancelInteraction() {
     this.root.measurements.cancelPlacing();
+    this.root.annotations.cancel();
     this.root.viewer.setHoverPoint(null);
     this.root.selection.cancel();
   }

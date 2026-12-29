@@ -17,7 +17,7 @@ const AXES: readonly Axis[] = ['x', 'y', 'z'];
 
 /** One measurement in 3D: its line and label; draggable ends and axis guides when selected. */
 export const MeasurementObject = observer(function MeasurementObject({ measurement: m }: { measurement: Measurement }) {
-  const { measurements, viewer } = useStores();
+  const { annotations, measurements, viewer } = useStores();
   if (m.kind === 'slice') return <SliceObject measurement={m} />;
   if (m.kind === 'circle') return <CircleObject measurement={m} />;
   if (m.kind === 'spline') return <SplineObject measurement={m} />;
@@ -47,6 +47,7 @@ export const MeasurementObject = observer(function MeasurementObject({ measureme
         color={color}
         text={measurements.formatValue(m)}
         emphasized={isSelected}
+        note={annotations.visible ? m.note : undefined}
       />
       {isSelected ? (
         <>

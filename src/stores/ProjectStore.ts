@@ -127,7 +127,13 @@ export class ProjectStore {
 
   private get measurementData(): SavedMeasurementData {
     const { measurements, nextColorIndex } = this.root.measurements.toJSON();
-    return { version: SAVE_VERSION, calibration: this.root.calibration.toJSON(), measurements, nextColorIndex };
+    return {
+      version: SAVE_VERSION,
+      calibration: this.root.calibration.toJSON(),
+      measurements,
+      nextColorIndex,
+      annotations: this.root.annotations.items,
+    };
   }
 
   private get snapshot(): string {
@@ -294,11 +300,12 @@ export class ProjectStore {
       if (token !== this.openCount) return;
 
       runInAction(() => {
-        const { model, calibration, measurements, workspace } = this.root;
+        const { model, calibration, measurements, annotations, workspace } = this.root;
         this.applyRunDetails(run);
         if (saved) {
           calibration.load(saved.data.calibration);
           measurements.load(saved.data.measurements, saved.data.nextColorIndex);
+          annotations.load(saved.data.annotations ?? []);
           if (saved.displayUnit) workspace.setDisplayUnit(saved.displayUnit);
           this.pendingFrameMigration = saved.data.version < SAVE_VERSION;
         }
@@ -417,11 +424,12 @@ export class ProjectStore {
     this.isLoadingVideo = false;
     this.videoError = null;
 
-    const { ui, model, calibration, measurements, viewer, workspace, history } = this.root;
+    const { ui, model, calibration, measurements, annotations, viewer, workspace, history } = this.root;
     ui.reset();
     model.reset();
     calibration.reset();
     measurements.reset();
+    annotations.reset();
     viewer.reset();
     workspace.reset();
     history.clear();

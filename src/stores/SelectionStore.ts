@@ -28,8 +28,8 @@ export class SelectionStore {
 
   /** Hover and click-to-select run only while measuring and not busy placing or dragging a point. */
   get isActive(): boolean {
-    const { workspace, measurements, viewer } = this.root;
-    return SELECTION_ENABLED && workspace.step === 'measure' && !measurements.isPlacing && !viewer.isDragging;
+    const { workspace, viewer } = this.root;
+    return SELECTION_ENABLED && workspace.step === 'measure' && !workspace.isPlacingPoint && !viewer.isDragging;
   }
 
   /** The hovered entity, unless it is already selected (the selected highlight wins). */
@@ -81,6 +81,7 @@ export class SelectionStore {
     this.menu = null;
     // Picking a selection ends any point placement, like switching tools in a CAD program.
     this.root.measurements.cancelPlacing();
+    this.root.annotations.cancel();
     this.setFilter(filter);
     if (entity) this.selected = [entity];
   }

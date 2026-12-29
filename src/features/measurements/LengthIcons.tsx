@@ -1,4 +1,4 @@
-/** Icons for the two lengths a slice can report. Both draw in `currentColor`. */
+/** Icons for the lengths a measurement can report. All draw in `currentColor`. */
 
 interface IconProps {
   className?: string;

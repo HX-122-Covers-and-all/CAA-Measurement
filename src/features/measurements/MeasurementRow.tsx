@@ -9,6 +9,7 @@ import { cn } from '@/utils/cn';
 import { measureColor } from '@/utils/measureColors';
 import { AxisSwitch } from './AxisSwitch';
 import { CircleControls } from './CircleControls';
+import { MeasurementNote } from './MeasurementNote';
 import { SliceControls } from './SliceControls';
 
 /** A click waits this long before it opens or closes the row, so a double click can rename it instead. */
@@ -110,6 +111,7 @@ export const MeasurementRow = observer(function MeasurementRow({ measurement: m 
           onClick={() => measurements.remove(m.id)}
         />
       </div>
+      {!isSelected && m.note && <p className="-mt-2 truncate pr-2 pb-1 pl-6.5 text-xs text-gray-600" title={m.note}>{m.note}</p>}
       {isSelected &&
         (m.kind === 'slice' ? (
           <SliceControls measurement={m} />
@@ -118,6 +120,7 @@ export const MeasurementRow = observer(function MeasurementRow({ measurement: m 
         ) : m.kind === 'spline' ? null : ( // only one length, already shown above
           <AxisSwitch measurement={m} />
         ))}
+      {isSelected && <MeasurementNote measurement={m} />}
     </li>
   );
 });

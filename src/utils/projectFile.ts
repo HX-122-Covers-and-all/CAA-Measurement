@@ -1,3 +1,4 @@
+import type { Annotation } from '@/types/annotation';
 import type { Vec3 } from '@/types/geometry';
 import type { CircleFit, MeasureMode, PlaneSize, SliceCut, SliceResult, SliceStatus, SplineCurve, Unit } from '@/types/measurement';
 import {
@@ -131,7 +132,15 @@ function parseMeasurement(raw: unknown): SavedMeasurement | null {
       ? (raw.selectedAxis as MeasureMode)
       : undefined,
     createdAt: typeof raw.createdAt === 'number' ? raw.createdAt : undefined,
+    ...(typeof raw.note === 'string' && raw.note ? { note: raw.note } : {}),
   };
+}
+
+function parseAnnotation(raw: unknown): Annotation | null {
+  if (!isObject(raw)) return null;
+  const point = asVec3(raw.point);
+  if (!point || typeof raw.text !== 'string' || !raw.text) return null;
+  return { id: typeof raw.id === 'string' ? raw.id : makeId(), text: raw.text, point };
 }
 
 /** Reads saved metadata defensively, so older or partial saves still open. */
@@ -146,6 +155,9 @@ export function parseProjectFile(raw: unknown): { data: SavedMeasurementData; di
         ? data.measurements.map(parseMeasurement).filter((m): m is SavedMeasurement => m !== null)
         : [],
       nextColorIndex: typeof data.nextColorIndex === 'number' ? data.nextColorIndex : 0,
+      annotations: Array.isArray(data.annotations)
+        ? data.annotations.map(parseAnnotation).filter((note): note is Annotation => note !== null)
+        : [],
     },
     displayUnit: isUnit(raw.displayUnit) ? raw.displayUnit : null,
   };

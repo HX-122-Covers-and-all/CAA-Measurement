@@ -1,3 +1,4 @@
+import type { Annotation } from './annotation';
 import type { Vec3 } from './geometry';
 import type { CircleFit, MeasureMode, MeasurementKind, SliceCut, SplineCurve, Unit } from './measurement';
 
@@ -23,6 +24,7 @@ export interface SavedMeasurement {
   b: Vec3 | null;
   selectedAxis?: MeasureMode;
   createdAt?: number;
+  note?: string;
   /** Absent in saves made before slices and circles existed, which only had straight lines. */
   kind?: MeasurementKind;
   slice?: SliceCut | null;
@@ -41,6 +43,8 @@ export interface SavedMeasurementData {
   calibration: SavedCalibration;
   measurements: SavedMeasurement[];
   nextColorIndex: number;
+  /** Absent in saves made before annotations existed. */
+  annotations?: Annotation[];
 }
 
 export interface ProjectFile {

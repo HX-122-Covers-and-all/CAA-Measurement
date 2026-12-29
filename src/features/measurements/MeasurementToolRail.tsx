@@ -1,37 +1,42 @@
-import { Diameter, Ruler, Spline, type LucideIcon } from 'lucide-react';
+import { Diameter, Eye, EyeOff, MessageSquarePlus, Ruler, Spline, type LucideIcon } from 'lucide-react';
 import { observer } from 'mobx-react-lite';
 import { useStores } from '@/hooks/useStores';
-import type { MeasurementKind } from '@/types/measurement';
 import { cn } from '@/utils/cn';
 
 /**
- * Small vertical bar under the render mode switch (top-right of the 3D view) that starts a new measurement: icons only, with the name shown on
- * hover or keyboard focus. The kind being placed is highlighted; choosing another one replaces it until it is finished.
+ * Small vertical bar under the render mode switch (top-right of the 3D view) that starts a new measurement or
+ * annotation and shows or hides the annotations: icons only, with the name shown on hover or keyboard focus. The kind
+ * being placed is highlighted; choosing another one replaces it until it is finished.
  */
 export const MeasurementToolRail = observer(function MeasurementToolRail() {
-  const { measurements } = useStores();
-  const tools: { kind: MeasurementKind; label: string; icon: LucideIcon; start: () => void }[] = [
-    { kind: 'line', label: 'Straight', icon: Ruler, start: measurements.startNew },
-    { kind: 'circle', label: 'Diameter', icon: Diameter, start: measurements.startNewCircle },
-    { kind: 'spline', label: 'Spline', icon: Spline, start: measurements.startNewSpline },
+  const { annotations, measurements } = useStores();
+  const placing = measurements.placing?.kind;
+  const tools: { label: string; icon: LucideIcon; active?: boolean; onClick: () => void }[] = [
+    { label: 'Straight', icon: Ruler, active: placing === 'line', onClick: measurements.startNew },
+    { label: 'Diameter', icon: Diameter, active: placing === 'circle', onClick: measurements.startNewCircle },
+    { label: 'Spline', icon: Spline, active: placing === 'spline', onClick: measurements.startNewSpline },
+    { label: 'Add annotation', icon: MessageSquarePlus, active: annotations.isPlacing, onClick: annotations.startAdding },
+    // Not a pressed state: its name says what a click does.
+    annotations.visible
+      ? { label: 'Hide annotations', icon: Eye, onClick: annotations.toggleVisible }
+      : { label: 'Show annotations', icon: EyeOff, onClick: annotations.toggleVisible },
   ];
 
   return (
     <div
       role="toolbar"
-      aria-label="New measurement"
+      aria-label="Measure and annotate"
       aria-orientation="vertical"
       className="absolute top-[4.5rem] right-4 flex flex-col gap-0.5 rounded-xl border border-gray-200 bg-white p-1 shadow-md"
     >
-      {tools.map(({ kind, label, icon: Icon, start }) => {
-        const active = measurements.placing?.kind === kind;
+      {tools.map(({ label, icon: Icon, active, onClick }) => {
         return (
           <button
-            key={kind}
+            key={label}
             type="button"
             aria-label={label}
             aria-pressed={active}
-            onClick={start}
+            onClick={onClick}
             className={cn(
               'group relative flex size-10 cursor-pointer items-center justify-center rounded-lg transition-colors',
               active ? 'bg-blue-50 text-blue-700' : 'text-gray-700 hover:bg-gray-100 hover:text-gray-900',

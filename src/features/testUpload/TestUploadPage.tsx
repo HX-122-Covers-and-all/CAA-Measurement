@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/Button';
 import { Dropzone } from '@/components/ui/Dropzone';
 import { CalibrationPanel } from '@/features/calibration/CalibrationPanel';
 import { MeasurementPanel } from '@/features/measurements/MeasurementPanel';
+import { MeasurementToolRail } from '@/features/measurements/MeasurementToolRail';
 import { SceneCanvas } from '@/features/scene/SceneCanvas';
 import { ViewportControls } from '@/features/workspace/ViewportControls';
 import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts';
@@ -15,7 +16,7 @@ import { SettingsMenu } from '@/features/workspace/SettingsMenu';
 
 /** Standalone page: pick a local GLB and go straight into scale setting and measuring. */
 export const TestUploadPage = observer(function TestUploadPage() {
-  const { model, calibration, measurements, viewer, workspace, history, projectsPath } = useStores();
+  const { model, calibration, measurements, annotations, viewer, workspace, history, projectsPath } = useStores();
   const [fileError, setFileError] = useState<string | null>(null);
   const blobUrl = useRef<string | null>(null);
   useKeyboardShortcuts();
@@ -29,10 +30,11 @@ export const TestUploadPage = observer(function TestUploadPage() {
     model.reset();
     calibration.reset();
     measurements.reset();
+    annotations.reset();
     viewer.reset();
     workspace.reset();
     history.clear();
-  }, [model, calibration, measurements, viewer, workspace, history]);
+  }, [model, calibration, measurements, annotations, viewer, workspace, history]);
 
   useEffect(() => {
     clearModel();
@@ -97,7 +99,10 @@ export const TestUploadPage = observer(function TestUploadPage() {
               </section>
             </div>
           ) : (
-            <ViewportControls />
+            <>
+              <ViewportControls />
+              {workspace.step === 'measure' && <MeasurementToolRail />}
+            </>
           )}
         </main>
         {workspace.step !== 'upload' && (

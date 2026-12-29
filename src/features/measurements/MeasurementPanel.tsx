@@ -3,6 +3,7 @@ import { Download, Pencil } from 'lucide-react';
 import { PanelHeader } from '@/components/PanelHeader';
 import { UnitSelect } from '@/components/UnitSelect';
 import { Button } from '@/components/ui/Button';
+import { AnnotationSection } from '@/features/annotations/AnnotationSection';
 import { useStores } from '@/hooks/useStores';
 import { calibrationMode } from '@/utils/calibrationModes';
 import { useMeasurementActions } from './hooks/useMeasurementActions';
@@ -49,12 +50,14 @@ export const MeasurementPanel = observer(function MeasurementPanel() {
           </p>
         </div>
       ) : (
-        <ul className="flex flex-1 flex-col gap-1 overflow-y-auto p-3">
+        <ul className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto p-3">
           {measurements.items.map((m) => (
             <MeasurementRow key={m.id} measurement={m} />
           ))}
         </ul>
       )}
+
+      <AnnotationSection />
 
       {measurements.hasCompleted && (
         <div className="flex items-center justify-between gap-3 border-t border-gray-200 px-4 py-3">

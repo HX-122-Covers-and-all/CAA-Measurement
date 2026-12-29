@@ -7,6 +7,7 @@ import type { Vec3 } from '@/types/geometry';
 import { cn } from '@/utils/cn';
 import { labelOffset, type ScreenVec } from '@/utils/labelPlacement';
 import { HTML_PASS_THROUGH } from './htmlPassThrough';
+import { NoteBubble } from './NoteBubble';
 
 interface ValueLabelProps {
   /** The point on the line that the label belongs to; the label is drawn beside it. */
@@ -18,6 +19,8 @@ interface ValueLabelProps {
   color: string;
   text: string;
   emphasized?: boolean;
+  /** The user's comment, shown under the value. */
+  note?: string;
 }
 
 /** A measurement's value beside its line, never on it. It fades while a point is dragged, to show what is behind it. */
@@ -28,6 +31,7 @@ export const ValueLabel = observer(function ValueLabel({
   color,
   text,
   emphasized = false,
+  note,
 }: ValueLabelProps) {
   const { viewer } = useStores();
   const tag = useRef<HTMLSpanElement>(null);
@@ -65,6 +69,8 @@ export const ValueLabel = observer(function ValueLabel({
       >
         {text}
       </span>
+      {/* Out of the flow, so the value stays centred on its position. */}
+      {note && <NoteBubble text={note} tail="up" className="absolute top-full left-1/2 mt-3.5 -translate-x-1/2" />}
     </Html>
   );
 });

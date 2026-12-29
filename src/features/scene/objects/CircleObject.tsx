@@ -18,7 +18,7 @@ import { ValueLabel } from './ValueLabel';
  * and its centre follow. The centre is worked out from the points, so it cannot be dragged itself.
  */
 export const CircleObject = observer(function CircleObject({ measurement: m }: { measurement: Measurement }) {
-  const { measurements, viewer } = useStores();
+  const { annotations, measurements, viewer } = useStores();
   const isSelected = measurements.isSelected(m.id);
   if (!m.visible) return null;
 
@@ -61,6 +61,7 @@ export const CircleObject = observer(function CircleObject({ measurement: m }: {
         color={color}
         text={measurements.formatValue(m)}
         emphasized={isSelected}
+        note={annotations.visible ? m.note : undefined}
       />
       <PointMarker position={m.a} color={color} hollow />
       {points.map((point, index) =>

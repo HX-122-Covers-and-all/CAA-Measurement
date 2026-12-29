@@ -1,5 +1,6 @@
 import { PROJECTS_PATH } from '@/app/routes';
 import { runsApi, type RunsApi } from '@/services/runsApi';
+import { AnnotationStore } from './AnnotationStore';
 import { CalibrationStore } from './CalibrationStore';
 import { HistoryStore } from './HistoryStore';
 import { MeasurementStore } from './MeasurementStore';
@@ -40,6 +41,7 @@ export class RootStore {
   readonly workspace = new WorkspaceStore(this);
   readonly calibration = new CalibrationStore(this);
   readonly measurements = new MeasurementStore(this);
+  readonly annotations = new AnnotationStore(this);
   readonly viewer = new ViewerStore(this);
   readonly selection = new SelectionStore(this);
 }

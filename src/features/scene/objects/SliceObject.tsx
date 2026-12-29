@@ -25,7 +25,7 @@ const along = (from: Vec3, axis: Vec3, distance: number): Vec3 => [
  * the slice is made; afterwards the Tilt, Move and Size controls adjust it.)
  */
 export const SliceObject = observer(function SliceObject({ measurement: m }: { measurement: Measurement }) {
-  const { measurements, viewer } = useStores();
+  const { annotations, measurements, viewer } = useStores();
   if (!m.visible || !m.a) return null;
 
   const color = measureColor(m.colorIndex);
@@ -69,6 +69,7 @@ export const SliceObject = observer(function SliceObject({ measurement: m }: { m
         color={color}
         text={measurements.formatValue(m)}
         emphasized={isSelected}
+        note={annotations.visible ? m.note : undefined}
       />
 
       {isSelected && slice && (

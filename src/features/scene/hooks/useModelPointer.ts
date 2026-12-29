@@ -4,6 +4,7 @@ import { SELECTION_ENABLED } from '@/config/features';
 import { useStores } from '@/hooks/useStores';
 import type { Vec3 } from '@/types/geometry';
 import type { SelectionFilter, SelectionMenuState } from '@/types/selection';
+import { pointerRay, rayOnPlane } from '@/utils/planeDrag';
 import { pickEntity, pickModelPoint } from '@/utils/picking';
 
 /** A press that moves less than this, and is released within CLICK_MAX_MS, counts as a click. */
@@ -33,7 +34,7 @@ const FILTERS: readonly SelectionFilter[] = ['point', 'edge', 'face'];
  * A spline takes any number of clicks; a right-click anywhere in the view finishes it.
  */
 export function useModelPointer() {
-  const { model, viewer, workspace, measurements, selection } = useStores();
+  const { model, viewer, workspace, measurements, annotations, selection } = useStores();
   const { camera, gl } = useThree();
 
   useEffect(() => {
@@ -44,8 +45,19 @@ export function useModelPointer() {
     let pendingMove: PointerEvent | null = null;
     let frame = 0;
 
-    const pick = (event: PointerEvent): Vec3 | null =>
-      model.scene ? pickModelPoint(event.clientX, event.clientY, camera, canvas, model.scene, viewer.snapToEdges) : null;
+    /** Where the pointer meets the ground grid the model stands on, if it does. */
+    const pickFloor = (event: PointerEvent): Vec3 | null => {
+      const point = rayOnPlane(pointerRay(event.clientX, event.clientY, camera, canvas), [0, 0, 0], [0, 1, 0]);
+      const edge = model.grid.size / 2;
+      return point && Math.abs(point[0]) <= edge && Math.abs(point[2]) <= edge ? point : null;
+    };
+
+    // Annotations can also be pinned to the floor around the model; measured points are always on the model.
+    const pick = (event: PointerEvent): Vec3 | null => {
+      if (!model.scene) return null;
+      const point = pickModelPoint(event.clientX, event.clientY, camera, canvas, model.scene, viewer.snapToEdges);
+      return point ?? (annotations.isPlacing ? pickFloor(event) : null);
+    };
 
     const pickSelectable = (event: PointerEvent, filter: SelectionFilter) =>
       model.scene
@@ -149,7 +161,7 @@ export function useModelPointer() {
       canvas.removeEventListener('pointercancel', onCancel);
       canvas.removeEventListener('contextmenu', onContextMenu);
     };
-  }, [camera, gl, model, viewer, workspace, measurements, selection]);
+  }, [camera, gl, model, viewer, workspace, measurements, annotations, selection]);
 
   return {
     onPointerMissed(event: MouseEvent) {

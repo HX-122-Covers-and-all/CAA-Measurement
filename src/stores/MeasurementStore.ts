@@ -246,6 +246,16 @@ export class MeasurementStore {
     this.renamingId = null;
   }
 
+  /** Sets the comment shown under a measurement's value; an empty one removes it. */
+  setNote(id: string, text: string) {
+    const m = this.items.find((item) => item.id === id);
+    const note = text.trim() || undefined;
+    if (!m || m.note === note) return;
+    const before = m.note;
+    this.update(id, { note });
+    this.root.history.push(() => this.update(id, { note: before }));
+  }
+
   setMode(id: string, mode: MeasureMode) {
     this.update(id, { selectedAxis: mode });
   }
@@ -394,7 +404,7 @@ export class MeasurementStore {
     return {
       measurements: this.items
         .filter((m) => m.a && m.b)
-        .map(({ id, name, kind, slice, circle, spline, colorIndex, visible, a, b, selectedAxis, createdAt }) => ({
+        .map(({ id, name, kind, slice, circle, spline, colorIndex, visible, a, b, selectedAxis, createdAt, note }) => ({
           id,
           name,
           colorIndex,
@@ -403,6 +413,7 @@ export class MeasurementStore {
           b,
           selectedAxis,
           createdAt,
+          ...(note ? { note } : {}),
           ...(kind === 'slice' ? { kind, slice } : {}),
           ...(kind === 'circle' ? { kind, circle } : {}),
           ...(kind === 'spline' ? { kind, spline } : {}),
@@ -428,6 +439,7 @@ export class MeasurementStore {
 
   private begin(kind: MeasurementKind) {
     this.cancelPlacing();
+    this.root.annotations.cancel();
     const measurement: Measurement = {
       id: makeId(),
       name:

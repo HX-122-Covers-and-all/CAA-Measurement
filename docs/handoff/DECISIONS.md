@@ -1,5 +1,14 @@
 # Decisions
 
+## 2026-12-29: Annotations
+
+- Add annotation: click the model or the floor (the grid around it), then type a short note there. Clicking a note edits it.
+- A note is deleted from the 3D view with the ✕ shown on hover, or the trash button while editing it (or from the list). No confirmation: undo brings it back. In the 3D view, measurement comments have no ✕, so it is not mistaken for deleting the measurement.
+- Adding and hiding notes are only in the bar beside the 3D view, not repeated in the panel.
+- Each measurement can have a comment, shown under its value in the list and in the 3D view. It is optional: in the open row an Add annotation button below the distance turns into the text field, and the field's ✕ removes the comment and brings the button back.
+- One Hide / Show annotations toggle covers both in the 3D view. It is not saved; a project always opens with them shown.
+- Notes and comments are saved with the project. They are not in the CSV export.
+
 ## 2026-12-24: Diameter tool
 
 - 3 points only, no 4th click.
