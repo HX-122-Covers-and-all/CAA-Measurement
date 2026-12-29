@@ -143,11 +143,14 @@ export class MeasurementStore {
     this.begin('circle');
   }
 
-  /** Stops placing; a measurement that never got both points is discarded. */
+  /** Stops placing; a measurement that never got both points is discarded, and its colour goes to the next one. */
   cancelPlacing() {
     const placing = this.placing;
     this.placingId = null;
-    if (placing && !placing.b) this.items = this.items.filter((m) => m.id !== placing.id);
+    if (placing && !placing.b) {
+      this.items = this.items.filter((m) => m.id !== placing.id);
+      this.nextColorIndex = placing.colorIndex;
+    }
   }
 
   /** `view` is where the camera was at the click; a slice's cutting plane is taken from it. */
