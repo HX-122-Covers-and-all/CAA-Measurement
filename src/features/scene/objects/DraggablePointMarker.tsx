@@ -24,6 +24,8 @@ interface DraggablePointMarkerProps {
   hollow?: boolean;
   /** A smaller, lighter handle. */
   compact?: boolean;
+  /** A point that is not on the model (a spline's control point): no magnifier while it is dragged. */
+  offModel?: boolean;
   /** Tooltip. */
   title?: string;
   /**
@@ -46,6 +48,7 @@ export const DraggablePointMarker = observer(function DraggablePointMarker({
   square,
   hollow,
   compact,
+  offModel,
   title,
   hoverIcon,
 }: DraggablePointMarkerProps) {
@@ -60,7 +63,7 @@ export const DraggablePointMarker = observer(function DraggablePointMarker({
 
   return (
     <>
-    {isDragged && (
+    {isDragged && !offModel && (
       <>
         <PointLoupe point={position} />
         {/* Left side preview, switched off for now. */}

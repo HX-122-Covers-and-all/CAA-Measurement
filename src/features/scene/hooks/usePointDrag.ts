@@ -1,5 +1,6 @@
 import { useEffect, useRef, type PointerEvent as ReactPointerEvent } from 'react';
 import { useThree } from '@react-three/fiber';
+import { Vector3 } from 'three';
 import { useStores } from '@/hooks/useStores';
 import type { Vec3 } from '@/types/geometry';
 import type { DragTarget } from '@/types/workspace';
@@ -10,7 +11,8 @@ import { circleHandleDragger } from '@/utils/circleEdge';
 /**
  * Returns a pointer-down handler that drags `target`: points slide across the model surface; the ends of a slice's
  * measured part slide along its cut outline; a slice's plane follows the pointer along its axis (position) or across
- * itself (size); a circle's centre and edge point stay in the circle's plane and on the model (circleHandleDragger).
+ * itself (size); a circle's centre and edge point stay in the circle's plane and on the model (circleHandleDragger); a spline's control
+ * point is not on the model: it moves freely across the view, keeping its depth.
  */
 export function usePointDrag(target: DragTarget, position: Vec3) {
   const { model, viewer, measurements } = useStores();
@@ -57,6 +59,10 @@ export function usePointDrag(target: DragTarget, position: Vec3) {
         );
         return circleDrag.current(move.clientX, move.clientY);
       }
+    }
+    if (target.kind === 'control') {
+      const ray = pointerRay(move.clientX, move.clientY, camera, gl.domElement);
+      return rayOnPlane(ray, viewer.drag?.current ?? position, camera.getWorldDirection(new Vector3()).toArray());
     }
     if (!model.scene) return null;
     const snap = viewer.snapToEdges;

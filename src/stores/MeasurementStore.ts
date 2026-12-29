@@ -197,6 +197,12 @@ export class MeasurementStore {
     this.finishPlacing(placing.id);
   }
 
+  /** Moves one of a spline's control points, which bends the curve around it. */
+  moveControl(id: string, index: number, point: Vec3) {
+    const spline = this.items.find((m) => m.id === id)?.spline;
+    if (spline) this.update(id, { spline: { ...spline, controls: spline.controls.map((p, i) => (i === index ? point : p)) } });
+  }
+
   /**
    * Moves one point of a measurement. A circle's centre carries the whole circle with it: the edge point moves by the
    * same amount, so the circle keeps its size (its edge point alone resizes it).

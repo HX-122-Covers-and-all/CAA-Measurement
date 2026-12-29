@@ -16,12 +16,13 @@ export type ZoomStyle = 'web' | 'cad';
 export type UploadPhase = 'idle' | 'preparing' | 'uploading' | 'converting';
 
 /**
- * What a drag is moving: a calibration point, one end of a measurement, one end of the measured part of a
+ * What a drag is moving: a calibration point, one end of a measurement, a spline's control point, one end of the measured part of a
  * slice's outline, or part of a slice's cutting plane (its position, or one of its two sizes).
  */
 export type DragTarget =
   | { kind: 'calibration'; end: PointEnd }
   | { kind: 'measurement'; id: string; end: PointEnd }
+  | { kind: 'control'; id: string; index: number }
   | { kind: 'cut'; id: string; end: 'start' | 'end' }
   | { kind: 'plane'; id: string; part: 'offset' | 'width' | 'height' };
 

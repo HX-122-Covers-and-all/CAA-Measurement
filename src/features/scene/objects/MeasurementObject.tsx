@@ -9,6 +9,7 @@ import { CircleObject } from './CircleObject';
 import { DraggablePointMarker } from './DraggablePointMarker';
 import { PointMarker } from './PointMarker';
 import { SliceObject } from './SliceObject';
+import { SplineObject } from './SplineObject';
 import { SegmentLine } from './SegmentLine';
 import { ValueLabel } from './ValueLabel';
 
@@ -19,6 +20,7 @@ export const MeasurementObject = observer(function MeasurementObject({ measureme
   const { measurements, viewer } = useStores();
   if (m.kind === 'slice') return <SliceObject measurement={m} />;
   if (m.kind === 'circle') return <CircleObject measurement={m} />;
+  if (m.kind === 'spline') return <SplineObject measurement={m} />;
   if (!m.visible || !m.a) return null;
 
   const color = measureColor(m.colorIndex);
