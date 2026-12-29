@@ -14,6 +14,17 @@ export interface CircleFit {
   radius?: boolean;
 }
 
+/** The curve of a spline measurement, which runs from A to B, pulled towards each of its control points in turn. */
+export interface SplineCurve {
+  /**
+   * The control points, which sit off the curve: the farther out they are, the more it bends. While the spline is
+   * being placed (B is null), the points clicked after A, which the curve is going to pass through.
+   */
+  controls: readonly Vec3[];
+  /** Where along the curve (0 to 1) one control point's pull gives way to the next; empty for up to two of them. */
+  knots: readonly number[];
+}
+
 /**
  * How a cut turned out. `ok`: a closed outline, so both the arc and the loop are measured. `open`: the outline
  * is not closed (a hole in the scan), so only the arc is. The rest mean there is nothing to measure.
