@@ -1,11 +1,5 @@
-import { Ruler } from 'lucide-react';
-
 export function LogoMark() {
-  return (
-    <span className="flex size-7 shrink-0 items-center justify-center rounded-[7px] bg-blue-600">
-      <Ruler aria-hidden className="size-4 text-white" />
-    </span>
-  );
+  return <img src="/favicon.ico?v=2" alt="" className="size-7 shrink-0 object-contain" />;
 }
 
 export function Logo() {
