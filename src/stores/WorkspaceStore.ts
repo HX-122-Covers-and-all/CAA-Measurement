@@ -98,7 +98,7 @@ export class WorkspaceStore {
       }
       if (measurements.selected?.kind === 'circle') {
         return {
-          text: 'Drag the last point to resize the circle',
+          text: 'Drag any of the three points to change the circle',
           tone: 'active',
         };
       }

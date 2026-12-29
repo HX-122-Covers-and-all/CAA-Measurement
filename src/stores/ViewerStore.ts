@@ -133,6 +133,7 @@ export class ViewerStore {
     else if (target.kind === 'cut') this.root.measurements.moveCutEnd(target.id, target.end, point);
     else if (target.kind === 'plane') this.root.measurements.movePlane(target.id, target.part, point);
     else if (target.kind === 'control') this.root.measurements.moveControl(target.id, target.index, point);
+    else if (target.kind === 'circlePoint') this.root.measurements.moveCirclePoint(target.id, target.index, point);
     else this.root.measurements.movePoint(target.id, target.end, point);
   }
 }

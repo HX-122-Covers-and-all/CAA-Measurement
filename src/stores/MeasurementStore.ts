@@ -3,7 +3,7 @@ import type { PointEnd, Vec3 } from '@/types/geometry';
 import type { MeasureMode, Measurement, MeasurementKind, PlaneSize, SliceCut } from '@/types/measurement';
 import type { SavedMeasurement } from '@/types/projectFile';
 import { buildMeasurementsCsv } from '@/utils/csv';
-import { circleThrough, type Circle } from '@/utils/circle';
+import { circleThrough, pointsOnCircle, type Circle } from '@/utils/circle';
 import { distance, segmentLength } from '@/utils/geometry';
 import { makeId } from '@/utils/ids';
 import { MEASURE_COLORS } from '@/utils/measureColors';
@@ -207,19 +207,19 @@ export class MeasurementStore {
   }
 
   /**
-   * Moves one point of a measurement. A circle's centre carries the whole circle with it: the edge point moves by the
-   * same amount, so the circle keeps its size (its edge point alone resizes it).
+   * Moves one of the three points a circle runs through. The other two stay where they are, and the centre and size
+   * follow from all three. A position in line with the other two gives no circle, so it is ignored.
    */
+  moveCirclePoint(id: string, index: number, point: Vec3) {
+    const fit = this.items.find((m) => m.id === id)?.circle;
+    if (!fit) return;
+    const points = fit.points.map((p, i) => (i === index ? point : p));
+    const circle = circleThrough(points);
+    if (circle) this.update(id, { circle: { ...fit, points }, a: circle.center, b: points[2] });
+  }
+
+  /** Moves one end of a measurement. */
   movePoint(id: string, end: PointEnd, point: Vec3) {
-    const m = this.items.find((item) => item.id === id);
-    if (m?.kind === 'circle' && end === 'a' && m.a && m.b) {
-      // Moving the centre carries the whole circle: edge point, size, tilt and its plane (the clicked points) move along.
-      const [dx, dy, dz] = [point[0] - m.a[0], point[1] - m.a[1], point[2] - m.a[2]];
-      const shift = (p: Vec3): Vec3 => [p[0] + dx, p[1] + dy, p[2] + dz];
-      const circle = m.circle && { ...m.circle, points: m.circle.points.map(shift) };
-      this.update(id, { a: point, b: shift(m.b), ...(circle && { circle }) });
-      return;
-    }
     this.update(id, { [end]: point });
   }
 
@@ -422,7 +422,7 @@ export class MeasurementStore {
       ...m,
       kind: m.kind ?? 'line',
       slice: m.slice ?? null,
-      circle: m.circle ?? null,
+      circle: m.circle && m.a && m.b ? { ...m.circle, points: pointsOnCircle(m.circle.points, m.a, m.b) } : (m.circle ?? null),
       spline: m.spline ?? null,
       // Saves made before the mode was stored reported the straight-line length.
       selectedAxis: m.selectedAxis ?? 'euclidean',

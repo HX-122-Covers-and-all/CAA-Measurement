@@ -7,7 +7,7 @@ export type MeasureMode = 'euclidean' | Axis;
 
 export type MeasurementKind = 'line' | 'slice' | 'circle' | 'spline';
 
-/** The points clicked to find a circle; three once it is known. */
+/** The points clicked to find a circle; three once it is known. The circle always runs through all three. */
 export interface CircleFit {
   points: Vec3[];
   /** Report the radius instead of the diameter (the default). */
@@ -105,9 +105,9 @@ export interface Measurement {
   circle: CircleFit | null;
   /** Set for a spline once its second point is clicked; null for other kinds. */
   spline: SplineCurve | null;
-  /** Start point in scene units; for a circle, its center (null until the 3 points are placed). */
+  /** Start point in scene units; for a circle, its center, worked out from its 3 points (null until they are placed). */
   a: Vec3 | null;
-  /** End point in scene units; for a circle, the edge point (null until placed). */
+  /** End point in scene units; for a circle, the last of its 3 points (null until placed). */
   b: Vec3 | null;
   colorIndex: number;
   visible: boolean;

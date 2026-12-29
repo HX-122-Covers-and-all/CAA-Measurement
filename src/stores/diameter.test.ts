@@ -65,78 +65,65 @@ describe('Diameter measurement', () => {
     expect(uncalibrated.measurements.formatValue(m)).toBe('—');
   });
 
-  it('dragging the edge point keeps the centre fixed, changes the diameter, and can be undone', () => {
-    const m = placeDiameter(root, [onCircle(0.25, 0), onCircle(0.25, deg(120)), onCircle(0.25, deg(240))]);
-    const centre = m.a!;
-    const start = m.b!;
-    const target = { kind: 'measurement' as const, id: m.id, end: 'b' as const };
+  it('keeps all three clicked points, and dragging any one moves the centre while the other two stay', () => {
+    const clicks = [onCircle(0.25, 0), onCircle(0.25, deg(120)), onCircle(0.25, deg(240))];
+    for (const index of [0, 1, 2]) {
+      const m = placeDiameter(root, clicks);
+      expect(m.circle!.points).toEqual(clicks);
+      const current = () => root.measurements.items.find((item) => item.id === m.id)!;
+      const to = onCircle(0.4, deg(120 * index), 0.1); // farther out and off the old plane
 
-    root.viewer.startDrag(target, start);
-    root.viewer.dragTo(onCircle(0.3, deg(240)));
+      root.viewer.startDrag({ kind: 'circlePoint', id: m.id, index }, clicks[index]);
+      root.viewer.dragTo(onCircle(0.3, deg(120 * index)));
+      root.viewer.dragTo(to);
+      root.viewer.endDrag();
+
+      const dragged = current();
+      expect(dragged.circle!.points).toEqual(clicks.map((p, i) => (i === index ? to : p)));
+      expect(dragged.b).toEqual(dragged.circle!.points[2]);
+      expect(dist(dragged.a!, m.a!)).toBeGreaterThan(0.01); // the centre followed
+      const radius = dist(dragged.a!, dragged.b!);
+      for (const p of dragged.circle!.points) expect(dist(dragged.a!, p)).toBeCloseTo(radius, 9);
+
+      root.history.undo();
+      expect(current().circle!.points).toEqual(clicks);
+      expect(dist(current().a!, m.a!)).toBeLessThan(1e-12);
+      expect(root.measurements.formatValue(current())).toBe('Ø 50.0 cm');
+    }
+  });
+
+  it('ignores a drag step that puts the three points in line, and carries on from the next one', () => {
+    const m = placeDiameter(root, [[0, 0, 0], [1, 0, 0], [0.5, 0.5, 0]]);
+    const current = () => root.measurements.items.find((item) => item.id === m.id)!;
+    root.viewer.startDrag({ kind: 'circlePoint', id: m.id, index: 2 }, m.b!);
+    root.viewer.dragTo([0.5, 0, 0]);
+    expect(current()).toBe(m);
+    root.viewer.dragTo([0.5, -0.5, 0]);
+    expect(current().b).toEqual([0.5, -0.5, 0]);
     root.viewer.endDrag();
-    const dragged = root.measurements.items.find((item) => item.id === m.id)!;
-    expect(dragged.a).toEqual(centre);
-    expect(root.measurements.formatValue(dragged)).toBe('Ø 60.0 cm');
-
-    root.history.undo();
-    const undone = root.measurements.items.find((item) => item.id === m.id)!;
-    expect(undone.b).toEqual(start);
-    expect(root.measurements.formatValue(undone)).toBe('Ø 50.0 cm');
-  });
-
-  it('dragging the centre moves the whole circle: the edge point follows, the diameter stays, and it can be undone', () => {
-    const m = placeDiameter(root, [onCircle(0.25, 0), onCircle(0.25, deg(120)), onCircle(0.25, deg(240))]);
-    const centre = m.a!;
-    const edge = m.b!;
-    const target = { kind: 'measurement' as const, id: m.id, end: 'a' as const };
-
-    // Move the centre 10 cm along the plane in two drag steps, as a drag does frame by frame.
-    root.viewer.startDrag(target, centre);
-    root.viewer.dragTo([centre[0] + 0.05, centre[1], centre[2]]);
-    root.viewer.dragTo([centre[0] + 0.1, centre[1], centre[2] + 0.02]);
-    root.viewer.endDrag();
-    const dragged = root.measurements.items.find((item) => item.id === m.id)!;
-    expect(dragged.a).toEqual([centre[0] + 0.1, centre[1], centre[2] + 0.02]);
-    expect(dist(dragged.b!, [edge[0] + 0.1, edge[1], edge[2] + 0.02])).toBeLessThan(1e-12);
-    expect(root.measurements.formatValue(dragged)).toBe('Ø 50.0 cm');
-
-    root.history.undo();
-    const undone = root.measurements.items.find((item) => item.id === m.id)!;
-    expect(undone.a).toEqual(centre);
-    expect(dist(undone.b!, edge)).toBeLessThan(1e-12);
-    expect(root.measurements.formatValue(undone)).toBe('Ø 50.0 cm');
-  });
-
-  it('moving the centre off the plane (onto a higher surface) carries the circle and its plane along, tilt unchanged', () => {
-    const m = placeDiameter(root, [onCircle(0.25, 0), onCircle(0.25, deg(120)), onCircle(0.25, deg(240))]);
-    const before = root.measurements.circleOf(m)!;
-    const up: Vec3 = [m.a![0] + 0.1, m.a![1] + 0.2, m.a![2] - 0.05];
-    root.measurements.movePoint(m.id, 'a', up);
-    const moved = root.measurements.items.find((item) => item.id === m.id)!;
-    const after = root.measurements.circleOf(moved)!;
-    expect(dist(after.center, up)).toBeLessThan(1e-9);
-    expect(Math.abs(Math.abs(after.normal[0] * before.normal[0] + after.normal[1] * before.normal[1] + after.normal[2] * before.normal[2]) - 1)).toBeLessThan(1e-9);
-    expect(root.measurements.formatValue(moved)).toBe('Ø 50.0 cm');
-  });
-
-  it('after moving the circle, dragging the edge point still resizes it around the new centre', () => {
-    const m = placeDiameter(root, [onCircle(0.25, 0), onCircle(0.25, deg(120)), onCircle(0.25, deg(240))]);
-    const moved: Vec3 = [m.a![0] + 0.1, m.a![1], m.a![2]];
-    root.measurements.movePoint(m.id, 'a', moved);
-    root.measurements.movePoint(m.id, 'b', [moved[0] + 0.3, moved[1], moved[2]]);
-    const resized = root.measurements.items.find((item) => item.id === m.id)!;
-    expect(resized.a).toEqual(moved);
-    expect(root.measurements.formatValue(resized)).toBe('Ø 60.0 cm');
   });
 
   it('a drag step to the same spot changes nothing (no needless re-render)', () => {
     const m = placeDiameter(root, [onCircle(0.25, 0), onCircle(0.25, deg(120)), onCircle(0.25, deg(240))]);
-    root.viewer.startDrag({ kind: 'measurement', id: m.id, end: 'b' }, m.b!);
+    root.viewer.startDrag({ kind: 'circlePoint', id: m.id, index: 0 }, m.circle!.points[0]);
     root.viewer.dragTo([0.3, 0, 0]);
     const afterMove = root.measurements.items.find((item) => item.id === m.id);
     root.viewer.dragTo([0.3, 0, 0]); // same coordinates, new array, as the drag code produces
     expect(root.measurements.items.find((item) => item.id === m.id)).toBe(afterMove);
     root.viewer.endDrag();
+  });
+
+  it('opens a circle saved after the old resize at its saved size, with its three points on it', () => {
+    const m = placeDiameter(root, [onCircle(0.25, 0), onCircle(0.25, deg(120)), onCircle(0.25, deg(240))]);
+    const { measurements, nextColorIndex } = root.measurements.toJSON();
+    // The old edge handle moved only `b`, here onto the direction of the first click.
+    root.measurements.load([{ ...measurements[0], b: onCircle(0.3, 0) }], nextColorIndex);
+    const loaded = root.measurements.items.find((item) => item.id === m.id)!;
+    expect(root.measurements.formatValue(loaded)).toBe('Ø 60.0 cm');
+    for (const p of loaded.circle!.points) expect(dist(loaded.a!, p)).toBeCloseTo(0.3, 9);
+    const fitted = root.measurements.circleOf(loaded)!;
+    expect(dist(fitted.center, loaded.a!)).toBeLessThan(1e-9);
+    expect(fitted.radius).toBeCloseTo(0.3, 9);
   });
 
   it('exports the diameter to CSV with the same value', () => {
@@ -182,12 +169,12 @@ describe('Diameter measurement', () => {
       expect(root.measurements.formatValue(current(m.id))).toBe('Ø 50.0 cm');
     });
 
-    it('keeps the choice when the circle is moved or resized', () => {
+    it('keeps the choice when a point of the circle is moved', () => {
       const m = place();
       root.measurements.setCircleRadius(m.id, true);
-      root.measurements.movePoint(m.id, 'a', [0.1, 0, 0]);
-      root.measurements.movePoint(m.id, 'b', [0.4, 0, 0]);
-      expect(root.measurements.formatValue(current(m.id))).toBe('R 30.0 cm');
+      root.measurements.moveCirclePoint(m.id, 0, onCircle(0.3, 0));
+      expect(current(m.id).circle!.radius).toBe(true);
+      expect(root.measurements.formatValue(current(m.id))).toMatch(/^R /);
     });
 
     it('exports the radius as the value', () => {

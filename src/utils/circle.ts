@@ -102,3 +102,17 @@ export function circleOutline(center: Vec3, edge: Vec3, normal: Vec3, segments =
   points.push(start);
   return points;
 }
+
+/**
+ * The three points of a saved circle with the given `center` and `edge` point. Circles could once be resized without
+ * moving the points they were clicked at; those no longer lie on the circle, so three evenly spaced ones on it (the
+ * last at `edge`) take their place and it opens at the size it was saved with.
+ */
+export function pointsOnCircle(points: Vec3[], center: Vec3, edge: Vec3): Vec3[] {
+  const circle = circleThrough(points);
+  if (!circle) return points;
+  const gap = sub(points[2], edge);
+  if (Math.hypot(...gap) <= 1e-6 * circle.radius) return points;
+  const [last, first, second] = circleOutline(center, edge, circle.normal, 3);
+  return last ? [first, second, last] : points;
+}
