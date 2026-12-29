@@ -157,13 +157,13 @@ describe('Diameter measurement', () => {
       expect(m.circle!.radius).toBeUndefined();
       expect(root.measurements.formatValue(m)).toBe('50.0 cm');
       expect(root.measurements.formatCircle(m, 'diameter')).toBe('50.0 cm');
-      expect(root.measurements.formatCircle(m, 'radius')).toBe('R 25.0 cm');
+      expect(root.measurements.formatCircle(m, 'radius')).toBe('25.0 cm');
     });
 
     it('choosing Radius reports the radius, and it can be undone', () => {
       const m = place();
       root.measurements.setCircleRadius(m.id, true);
-      expect(root.measurements.formatValue(current(m.id))).toBe('R 25.0 cm');
+      expect(root.measurements.formatValue(current(m.id))).toBe('25.0 cm');
       root.measurements.setCircleRadius(m.id, true); // choosing it again changes nothing
       root.history.undo();
       expect(root.measurements.formatValue(current(m.id))).toBe('50.0 cm');
@@ -174,7 +174,7 @@ describe('Diameter measurement', () => {
       root.measurements.setCircleRadius(m.id, true);
       root.measurements.moveCirclePoint(m.id, 0, onCircle(0.3, 0));
       expect(current(m.id).circle!.radius).toBe(true);
-      expect(root.measurements.formatValue(current(m.id))).toMatch(/^R /);
+      expect(root.measurements.formatValue(current(m.id))).toBe(root.measurements.formatCircle(current(m.id), 'radius'));
     });
 
     it('exports the radius as the value', () => {
@@ -192,7 +192,7 @@ describe('Diameter measurement', () => {
       const parsed = parseProjectFile(JSON.parse(JSON.stringify(file)))!;
       const reopened = calibratedStore();
       reopened.measurements.load(parsed.data.measurements, parsed.data.nextColorIndex);
-      expect(reopened.measurements.formatValue(reopened.measurements.items.find((item) => item.id === m.id)!)).toBe('R 25.0 cm');
+      expect(reopened.measurements.formatValue(reopened.measurements.items.find((item) => item.id === m.id)!)).toBe('25.0 cm');
     });
   });
 });
