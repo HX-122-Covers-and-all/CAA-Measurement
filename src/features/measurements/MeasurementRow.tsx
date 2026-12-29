@@ -1,8 +1,8 @@
+import { useEffect, useRef } from 'react';
 import { observer } from 'mobx-react-lite';
-import { Eye, EyeOff, MoreVertical, Pencil, Trash2 } from 'lucide-react';
+import { Eye, EyeOff, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { IconButton } from '@/components/ui/IconButton';
-import { Menu } from '@/components/ui/Menu';
 import { useStores } from '@/hooks/useStores';
 import type { Measurement } from '@/types/measurement';
 import { cn } from '@/utils/cn';
@@ -10,6 +10,9 @@ import { measureColor } from '@/utils/measureColors';
 import { AxisSwitch } from './AxisSwitch';
 import { CircleControls } from './CircleControls';
 import { SliceControls } from './SliceControls';
+
+/** A click waits this long before it opens or closes the row, so a double click can rename it instead. */
+const DOUBLE_CLICK_MS = 250;
 
 function placingPrompt(m: Measurement): string {
   if (m.kind === 'circle') {
@@ -24,6 +27,18 @@ export const MeasurementRow = observer(function MeasurementRow({ measurement: m 
   const isPlacing = measurements.placingId === m.id;
   const isSelected = measurements.isSelected(m.id);
   const isRenaming = measurements.renamingId === m.id;
+  const clickTimer = useRef(0);
+  useEffect(() => () => window.clearTimeout(clickTimer.current), []);
+
+  // Opening a row closes the one above it, which would move this row out from under the second click of a double click.
+  const handleClick = (clicks: number) => {
+    window.clearTimeout(clickTimer.current);
+    // Keyboard "clicks" (0) can't be double clicks.
+    if (clicks === 0) measurements.toggleSelected(m.id);
+    else if (clicks === 1) {
+      clickTimer.current = window.setTimeout(() => measurements.toggleSelected(m.id), DOUBLE_CLICK_MS);
+    }
+  };
 
   if (isPlacing) {
     return (
@@ -66,8 +81,13 @@ export const MeasurementRow = observer(function MeasurementRow({ measurement: m 
           <button
             type="button"
             aria-expanded={isSelected}
-            onClick={() => measurements.toggleSelected(m.id)}
+            title={`${m.name} (double-click or F2 to rename)`}
+            aria-keyshortcuts="F2"
+            onClick={(event) => handleClick(event.detail)}
             onDoubleClick={() => measurements.startRename(m.id)}
+            onKeyDown={(event) => {
+              if (event.key === 'F2') measurements.startRename(m.id);
+            }}
             className="flex h-9 min-w-0 flex-1 cursor-pointer items-center gap-2.5 rounded-md px-1.5 text-left"
           >
             <span aria-hidden className="size-2.5 shrink-0 rounded-[3px]" style={{ background: color }} />
@@ -81,13 +101,12 @@ export const MeasurementRow = observer(function MeasurementRow({ measurement: m 
           size="sm"
           onClick={() => measurements.toggleVisible(m.id)}
         />
-        <Menu
-          triggerIcon={MoreVertical}
-          triggerLabel={`More actions for ${m.name}`}
-          items={[
-            { label: 'Rename', icon: Pencil, onSelect: () => measurements.startRename(m.id) },
-            { label: 'Delete', icon: Trash2, tone: 'danger', onSelect: () => measurements.remove(m.id) },
-          ]}
+        <IconButton
+          icon={Trash2}
+          label={`Delete ${m.name}`}
+          size="sm"
+          className="text-red-700 hover:text-red-500"
+          onClick={() => measurements.remove(m.id)}
         />
       </div>
       {isSelected &&
