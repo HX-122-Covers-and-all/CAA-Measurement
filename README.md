@@ -11,22 +11,46 @@ cp .env.example .env.local       # point VITE_API_BASE_URL at the backend
 npm run dev
 ```
 
+Sign-in uses three test accounts, listed with their roles in `src/config/accounts.ts`. Set their passwords in
+`.env.local` (not committed) and restart the dev server:
+
+```
+VITE_ADMIN_PASSWORD=
+VITE_SALES_PASSWORD=
+VITE_SPECIALIST_PASSWORD=
+```
+
+`npm run dev:mock` fills Projects and Jobs from `src/services/mock/mockProjects.json`, using the scans in
+`public/test-data`. Edit the file and reload to see other data; times are hours before the page was loaded. Changes made
+in the app are kept in the browser: call `resetMockData()` in its console to drop them.
+
+The passwords end up in the built JavaScript, so this is a stand-in until there is a backend, not real security. A deployed build
+needs the same variables at build time, or nobody can sign in to it.
+
+
 | Script          | What it does                     |
 | --------------- | -------------------------------- |
 | `npm run dev`   | Start the dev server             |
+| `npm run dev:mock` | Same, with a simulated backend and dummy projects |
 | `npm run build` | Type-check and build for release |
 | `npm run lint`  | Lint with oxlint                 |
 
 ## How it works
 
-1. **Projects** (`/projects`) lists saved projects and active video processing runs. **New project**
-   asks for a name; upload its video from the workspace.
-2. **Workspace** (`/projects/:runId`) walks through three steps:
-   - **Upload** — upload an MP4, MOV, AVI, WMV, MPG or MPEG video (up to 300 MB). The workspace shows
+1. **Sign in** (`/login`). Admins see every project and the **Jobs** page (`/jobs`); Measurement Specialists and Sales
+   Reps see the projects assigned to them. Sales Reps cannot open the workspace yet.
+2. **Projects** (`/projects`) shows what each project needs next. **New project** takes the customer, product, cover
+   style and video; the upload carries on in the background while the tab stays open.
+3. **Workspace** (`/projects/:runId`) walks through three steps:
+   - **Load Model** — upload an MP4, MOV, AVI, WMV, MPG or MPEG video (up to 5 GB). The workspace shows
      upload progress, then the backend's processing stage and percentage while it creates the 3D model.
      Processing can take several minutes; progress resumes when the project is reopened.
-   - **Calibration** — click points A and B and enter their real vertical distance.
+   - **Set Calibration** — click points A and B, then pick a reference object with a known height or enter a distance.
    - **Measure** — add measurements, choose straight-line or ΔX/ΔY/ΔZ, export CSV, and save.
+
+Sign-in, people, categories, cover styles and upload times are not in the runs API. They are kept in the browser behind
+`services/authApi.ts` and `services/projectMetaApi.ts`; swap the export at the end of each file for a version that calls
+the backend. Until then they are only visible in the browser where they were entered.
 
 ## Project structure
 
@@ -35,7 +59,9 @@ src/
   app/          App shell, router and route paths
   components/   Shared components; ui/ holds the building blocks (Button, Dialog, Menu, …)
   features/     One folder per screen area
-    projects/     Projects page and New project dialog
+    auth/         Sign-in page and access checks
+    projects/     Projects dashboard and its dialogs
+    jobs/         Jobs page (Admin)
     workspace/    Workspace page, top bar, step indicator, upload panel, viewport controls
     calibration/  Calibration panel
     measurements/ Measurement list panel

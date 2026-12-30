@@ -1,5 +1,26 @@
 # Status
 
+## 2026-12-30: Dummy data for Projects and Jobs
+
+Done:
+- `npm run dev:mock` shows 14 projects and 15 jobs from `src/services/mock/mockProjects.json`. Nothing changes for `npm run dev` or a release build.
+- Projects with a model use the five scans in `public/test-data`, so they can be calibrated, measured and saved (in the browser only).
+
+Note:
+- Calibration lengths and sizes in the dummy data are made up, not real measurements.
+- Completed projects and cancelled jobs stay at 0: the app cannot reach those states yet.
+
+## 2026-12-29: Measurement Engine v3 screens
+
+Done: sign in, projects dashboard, New project / Assign / Upload a new video, Jobs, Load Model, Set Calibration.
+Plan, decisions and limits: `../measurement-engine-v3-plan.md`. Measure is unchanged apart from the font.
+
+Note:
+- People, categories and cover styles are stored in the browser only.
+- The Covers & All logo is in `src/assets/logo.png` (336 x 66). An SVG from the client would be better if it is ever shown larger.
+- Later: Mark as complete, view-only measuring for Sales Reps, job cancel and retry (no API for them).
+
+
 ## 2026-12-24: Diameter measurement
 
 Done:
