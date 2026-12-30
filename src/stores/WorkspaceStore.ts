@@ -143,6 +143,7 @@ export class WorkspaceStore {
 
   setDisplayUnit(unit: Unit) {
     this.displayUnit = unit;
+    this.root.calibration.onDisplayUnitChanged(unit);
   }
 
   /** After opening a project: go straight to measuring when a scale is already set. */

@@ -15,7 +15,7 @@ export const CalibrationPointRow = observer(function CalibrationPointRow({ end }
   const letter = end.toUpperCase();
 
   return (
-    <li className="flex items-center gap-3">
+    <li className="flex items-center gap-3 py-3">
       <span
         className={cn(
           'flex size-7 shrink-0 items-center justify-center rounded-full text-[13px] font-semibold',

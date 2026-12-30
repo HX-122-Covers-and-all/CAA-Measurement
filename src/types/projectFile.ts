@@ -1,5 +1,5 @@
 import type { Vec3 } from './geometry';
-import type { CircleFit, MeasureMode, MeasurementKind, SliceCut, SplineCurve, Unit } from './measurement';
+import type { CalibrationReference, CircleFit, MeasureMode, MeasurementKind, SliceCut, SplineCurve, Unit } from './measurement';
 
 /**
  * Shape of the metadata JSON saved with a run. Older saves may lack optional fields;
@@ -12,6 +12,8 @@ export interface SavedCalibration {
   calUnit: Unit;
   /** Which distance the length refers to. Absent in older saves, which meant vertical (Y). */
   calMode?: MeasureMode;
+  /** What the length was taken from. Absent in older saves, where it was always typed in. */
+  calReference?: CalibrationReference | null;
 }
 
 export interface SavedMeasurement {

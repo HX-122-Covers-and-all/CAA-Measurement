@@ -1,5 +1,5 @@
 import type { Vec3 } from '@/types/geometry';
-import type { CircleFit, MeasureMode, PlaneSize, SliceCut, SliceResult, SliceStatus, SplineCurve, Unit } from '@/types/measurement';
+import type { CalibrationReference, CircleFit, MeasureMode, PlaneSize, SliceCut, SliceResult, SliceStatus, SplineCurve, Unit } from '@/types/measurement';
 import {
   SAVE_VERSION,
   type ProjectFile,
@@ -7,6 +7,7 @@ import {
   type SavedMeasurement,
   type SavedMeasurementData,
 } from '@/types/projectFile';
+import { REFERENCES } from '@/config/products';
 import { circleThrough } from './circle';
 import { makeId } from './ids';
 import { knotCount } from './spline';
@@ -25,6 +26,9 @@ const isUnit = (value: unknown): value is Unit => UNITS.includes(value as Unit);
 
 const asVec3 = (value: unknown): Vec3 | null => (isVec3(value) ? value : null);
 
+const isReference = (value: unknown): value is CalibrationReference =>
+  value === 'custom' || (typeof value === 'string' && Object.hasOwn(REFERENCES, value));
+
 function parseCalibration(raw: unknown): SavedCalibration {
   const c = isObject(raw) ? raw : {};
   return {
@@ -33,6 +37,7 @@ function parseCalibration(raw: unknown): SavedCalibration {
     calLength: typeof c.calLength === 'number' ? c.calLength : null,
     calUnit: isUnit(c.calUnit) ? c.calUnit : 'in',
     calMode: MEASURE_MODES.includes(c.calMode as MeasureMode) ? (c.calMode as MeasureMode) : 'y',
+    calReference: isReference(c.calReference) ? c.calReference : typeof c.calLength === 'number' ? 'custom' : null,
   };
 }
 

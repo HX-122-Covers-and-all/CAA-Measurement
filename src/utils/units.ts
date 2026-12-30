@@ -9,6 +9,10 @@ export function toMeters(value: number, unit: Unit): number {
   return value * METERS_PER_UNIT[unit];
 }
 
+export function convertLength(value: number, from: Unit, to: Unit): number {
+  return from === to ? value : toMeters(value, from) / METERS_PER_UNIT[to];
+}
+
 /** Converts a scene-space length into `unit`, given the calibrated scale. */
 export function sceneToUnit(sceneLength: number, metersPerSceneUnit: number, unit: Unit): number {
   return (sceneLength * metersPerSceneUnit) / METERS_PER_UNIT[unit];

@@ -297,9 +297,10 @@ export class ProjectStore {
         const { model, calibration, measurements, workspace } = this.root;
         this.applyRunDetails(run);
         if (saved) {
+          // The unit first: a calibration being edited is shown in it.
+          if (saved.displayUnit) workspace.setDisplayUnit(saved.displayUnit);
           calibration.load(saved.data.calibration);
           measurements.load(saved.data.measurements, saved.data.nextColorIndex);
-          if (saved.displayUnit) workspace.setDisplayUnit(saved.displayUnit);
           this.pendingFrameMigration = saved.data.version < SAVE_VERSION;
         }
         if (run.glb_url && model.url !== run.glb_url) model.load(run.glb_url);
