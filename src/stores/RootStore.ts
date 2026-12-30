@@ -1,10 +1,12 @@
 import { PROJECTS_PATH } from '@/app/routes';
+import { projectMetaApi } from '@/services/projectMetaApi';
 import { runsApi, type RunsApi } from '@/services/runsApi';
 import { CalibrationStore } from './CalibrationStore';
 import { HistoryStore } from './HistoryStore';
 import { MeasurementStore } from './MeasurementStore';
 import { ModelStore } from './ModelStore';
 import { NewProjectFormStore } from './NewProjectFormStore';
+import { ProjectMetaStore } from './ProjectMetaStore';
 import { ProjectsListStore } from './ProjectsListStore';
 import { ProjectStore } from './ProjectStore';
 import { SelectionStore } from './SelectionStore';
@@ -33,6 +35,7 @@ export class RootStore {
 
   readonly ui = new UIStore();
   readonly history = new HistoryStore();
+  readonly meta = new ProjectMetaStore(projectMetaApi);
   readonly projects = new ProjectsListStore(this);
   readonly newProject = new NewProjectFormStore(this);
   readonly project = new ProjectStore(this);

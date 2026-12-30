@@ -1,14 +1,19 @@
 import { CanceledError } from 'axios';
-import type { Health, ListRunsParams, RunDetail, RunList, RunStatus, SaveResponse, VideoResponse } from '@/types/api';
+import type { Health, ListRunsParams, RunDetail, RunList, SaveResponse, VideoResponse } from '@/types/api';
 import type { ProjectFile } from '@/types/projectFile';
+import { readJson, writeText } from '../browserStorage';
 import { ApiError } from '../http';
+import { MOCK_META_KEY } from './mockProjectMetaApi';
+import { seedRuns, type MockRun } from './mockSeed';
 
 /**
- * A stand-in for the backend, used by `npm run dev:mock` (see `runsApi`). Runs and saved metadata live in
- * localStorage so they survive a reload. The model and video are static files in /public/mock.
+ * A stand-in for the backend, used by `npm run dev:mock` (see `runsApi`). The projects come from
+ * mockProjects.json and their models and videos from /public/test-data. Only what is changed in the app (saves,
+ * uploads, new projects) is kept, in localStorage, so an edit to the JSON shows after a reload.
  */
 
-const STORAGE_KEY = 'itwin.mock.runs.v1';
+const STORAGE_KEY = 'itwin.mock.runs.v2';
+/** Used for projects created in the app, whose video is not really processed. */
 const MODEL_URL = '/mock/model.glb';
 const VIDEO_URL = '/mock/video.mp4';
 const JSON_URL_PREFIX = 'mock://metadata/';
@@ -16,136 +21,37 @@ const UPLOAD_MS = 1500;
 const STAGES = ['extracting_frames', 'aerotriangulation', 'reconstruction', 'converting'] as const;
 const PROCESSING_MS = 8000;
 
-interface MockRun {
-  run_id: string;
-  project_name: string;
-  status: RunStatus;
-  created_at: string;
-  converted_at: string | null;
-  saved_at: string | null;
-  processing_started_at: number | null;
-  has_video: boolean;
-  metadata: ProjectFile | null;
+/** What was changed in the app, by run id. A project created there is kept whole. */
+type Changes = Record<string, Partial<MockRun>>;
+
+const readChanges = () => (readJson(STORAGE_KEY) ?? {}) as Changes;
+
+let loadedRuns: MockRun[] | null = null;
+
+function allRuns(): MockRun[] {
+  if (loadedRuns) return loadedRuns;
+  const changes = readChanges();
+  const seeded = seedRuns().map((run) => ({ ...run, ...changes[run.run_id] }));
+  const isSeeded = new Set(seeded.map((run) => run.run_id));
+  // A change to a project that has since left the JSON is not a whole run, and is skipped.
+  const created = Object.values(changes).filter((run): run is MockRun => !!run.run_id && !isSeeded.has(run.run_id));
+  loadedRuns = [...created, ...seeded];
+  return loadedRuns;
 }
 
-const ago = (hours: number) => new Date(Date.now() - hours * 3_600_000).toISOString();
-
-const SAMPLE_METADATA: ProjectFile = {
-  projectName: 'Sample - saved project',
-  savedAt: ago(20),
-  displayUnit: 'mm',
-  measurementData: {
-    version: 2,
-    nextColorIndex: 2,
-    calibration: {
-      calA: [0, -14.9, 0],
-      calB: [0, 12, 0],
-      calLength: 27,
-      calUnit: 'mm',
-      calMode: 'y',
-    },
-    measurements: [
-      {
-        id: 'mock-m1',
-        name: 'Width',
-        colorIndex: 0,
-        visible: true,
-        a: [-10.8, 0, 0],
-        b: [10.8, 0, 0],
-        selectedAxis: 'x',
-        createdAt: Date.now() - 20 * 3_600_000,
-      },
-      {
-        id: 'mock-m2',
-        name: 'Diagonal',
-        colorIndex: 1,
-        visible: true,
-        a: [-10.8, -14.9, 0],
-        b: [10.8, 12, 0],
-        selectedAxis: 'euclidean',
-        createdAt: Date.now() - 19 * 3_600_000,
-      },
-    ],
-  },
-};
-
-function seed(): MockRun[] {
-  return [
-    {
-      run_id: 'mock-run-saved',
-      project_name: 'Sample - saved project',
-      status: 'saved',
-      created_at: ago(48),
-      converted_at: ago(47),
-      saved_at: ago(20),
-      processing_started_at: null,
-      has_video: true,
-      metadata: SAMPLE_METADATA,
-    },
-    {
-      run_id: 'mock-run-converted',
-      project_name: 'Sample - model ready, not measured',
-      status: 'converted',
-      created_at: ago(5),
-      converted_at: ago(4),
-      saved_at: null,
-      processing_started_at: null,
-      has_video: true,
-      metadata: null,
-    },
-    {
-      run_id: 'mock-run-empty',
-      project_name: 'Sample - empty (upload a video)',
-      status: 'created',
-      created_at: ago(1),
-      converted_at: null,
-      saved_at: null,
-      processing_started_at: null,
-      has_video: false,
-      metadata: null,
-    },
-    {
-      run_id: 'mock-run-failed',
-      project_name: 'Sample - failed run',
-      status: 'failed',
-      created_at: ago(30),
-      converted_at: null,
-      saved_at: null,
-      processing_started_at: null,
-      has_video: true,
-      metadata: null,
-    },
-  ];
+function change(run: MockRun, patch: Partial<MockRun>) {
+  Object.assign(run, patch);
+  const changes = readChanges();
+  writeText(STORAGE_KEY, JSON.stringify({ ...changes, [run.run_id]: { ...changes[run.run_id], ...patch } }));
 }
 
-function load(): MockRun[] {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) return JSON.parse(raw) as MockRun[];
-  } catch {
-    /* fall through to the seed data */
-  }
-  const runs = seed();
-  persist(runs);
-  return runs;
+/** Goes back to mockProjects.json (call `resetMockData()` from the browser console). */
+function resetMockData() {
+  writeText(STORAGE_KEY, null);
+  writeText(MOCK_META_KEY, null);
+  window.location.reload();
 }
-
-function persist(runs: MockRun[]) {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(runs));
-  } catch {
-    /* storage full or blocked: the mock keeps working for this page load only */
-  }
-}
-
-let runs: MockRun[] = load();
-
-/** Wipes the mock data back to the seed runs (call `resetMockData()` from the browser console). */
-export function resetMockData() {
-  runs = seed();
-  persist(runs);
-}
-(globalThis as { resetMockData?: () => void }).resetMockData = resetMockData;
+if (import.meta.env.MODE === 'mock') Object.assign(globalThis, { resetMockData });
 
 const delay = (ms: number, signal?: AbortSignal) =>
   new Promise<void>((resolve, reject) => {
@@ -162,19 +68,17 @@ const delay = (ms: number, signal?: AbortSignal) =>
   });
 
 const find = (runId: string): MockRun => {
-  const run = runs.find((r) => r.run_id === runId);
+  const run = allRuns().find((r) => r.run_id === runId);
   if (!run) throw new ApiError(404, 'Run not found.');
   return run;
 };
 
-/** Moves a processing run forward by the time that has passed. */
+/** Moves a run uploaded in the app forward by the time that has passed. The JSON's own jobs stay where they are. */
 function advance(run: MockRun) {
-  if (run.status !== 'queued' && run.status !== 'processing') return;
-  const elapsed = Date.now() - (run.processing_started_at ?? Date.now());
+  if (run.processing_started_at === null || (run.status !== 'queued' && run.status !== 'processing')) return;
+  const elapsed = Date.now() - run.processing_started_at;
   if (elapsed >= PROCESSING_MS) {
-    run.status = 'converted';
-    run.converted_at = new Date().toISOString();
-    persist(runs);
+    change(run, { status: 'converted', converted_at: new Date().toISOString() });
   } else if (elapsed > 500) {
     run.status = 'processing';
   }
@@ -182,9 +86,8 @@ function advance(run: MockRun) {
 
 function toDetail(run: MockRun): RunDetail {
   advance(run);
-  const processing = run.status === 'queued' || run.status === 'processing';
-  const elapsed = Date.now() - (run.processing_started_at ?? Date.now());
-  const fraction = Math.min(elapsed / PROCESSING_MS, 0.99);
+  const isUploaded = run.processing_started_at !== null && (run.status === 'queued' || run.status === 'processing');
+  const fraction = Math.min((Date.now() - (run.processing_started_at ?? 0)) / PROCESSING_MS, 0.99);
   const hasModel = run.status === 'converted' || run.status === 'saved';
   return {
     run_id: run.run_id,
@@ -193,15 +96,15 @@ function toDetail(run: MockRun): RunDetail {
     created_at: run.created_at,
     converted_at: run.converted_at,
     saved_at: run.saved_at,
-    error: run.status === 'failed' ? 'Mock failure: the video could not be turned into a model.' : null,
+    error: run.status === 'failed' ? (run.error ?? 'The video could not be turned into a 3D model.') : null,
     error_code: run.status === 'failed' ? 'mock_failure' : null,
-    stage: processing ? STAGES[Math.min(Math.floor(fraction * STAGES.length), STAGES.length - 1)] : null,
-    progress: processing ? Math.round(fraction * 100) : null,
+    stage: isUploaded ? STAGES[Math.min(Math.floor(fraction * STAGES.length), STAGES.length - 1)] : run.stage,
+    progress: isUploaded ? Math.round(fraction * 100) : run.progress,
     photo_count: hasModel ? 120 : null,
-    glb_url: hasModel ? MODEL_URL : null,
+    glb_url: hasModel ? (run.scan ? `/test-data/${run.scan}/model.glb` : MODEL_URL) : null,
     json_url: run.metadata ? JSON_URL_PREFIX + run.run_id : null,
     video_status: run.has_video ? 'stored' : null,
-    video_url: run.has_video ? VIDEO_URL : null,
+    video_url: run.has_video ? (run.scan ? `/test-data/${run.scan}/video.mp4` : VIDEO_URL) : null,
     expires_in: 3600,
   };
 }
@@ -224,9 +127,13 @@ export const mockBackend = {
       processing_started_at: null,
       has_video: false,
       metadata: null,
+      scan: null,
+      stage: null,
+      progress: null,
+      error: null,
     };
-    runs = [run, ...runs];
-    persist(runs);
+    loadedRuns = [run, ...allRuns()];
+    change(run, run);
     return toDetail(run);
   },
 
@@ -242,27 +149,22 @@ export const mockBackend = {
       await delay(UPLOAD_MS / steps, options.signal);
       options.onUploadProgress(Math.round((i / steps) * 100));
     }
-    run.status = 'queued';
-    run.processing_started_at = Date.now();
-    run.has_video = true;
-    persist(runs);
-    return { run_id: runId, status: run.status, duration_seconds: 42 };
+    change(run, { status: 'queued', processing_started_at: Date.now(), has_video: true, stage: null, progress: null, error: null });
+    return { run_id: runId, status: 'queued', duration_seconds: 42 };
   },
 
   async save(runId: string, projectFile: ProjectFile): Promise<SaveResponse> {
     await delay(150);
     const run = find(runId);
-    run.metadata = projectFile;
-    run.status = 'saved';
-    run.saved_at = new Date().toISOString();
-    persist(runs);
-    return { run_id: runId, status: run.status, saved_at: run.saved_at };
+    const saved_at = new Date().toISOString();
+    change(run, { metadata: projectFile, status: 'saved', saved_at });
+    return { run_id: runId, status: 'saved', saved_at };
   },
 
   async list(params: ListRunsParams = {}, signal?: AbortSignal): Promise<RunList> {
     await delay(150, signal);
     const search = params.project_name?.trim().toLowerCase();
-    const matches = runs
+    const matches = allRuns()
       .map(toDetail)
       .filter((run) => (!params.status || run.status === params.status) && (!search || run.project_name.toLowerCase().includes(search)))
       .sort((a, b) => b.created_at.localeCompare(a.created_at));

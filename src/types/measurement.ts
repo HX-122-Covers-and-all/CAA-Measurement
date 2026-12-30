@@ -5,6 +5,12 @@ export type Unit = 'mm' | 'cm' | 'm' | 'in' | 'ft';
 /** Which length of a measurement is reported: the straight line, or one axis component. */
 export type MeasureMode = 'euclidean' | Axis;
 
+/** An everyday object with a known height that a scale can be set from. */
+export type ReferenceId = 'door' | 'counter' | 'bar' | 'stool' | 'table' | 'seat' | 'handle';
+
+/** What a calibration's length came from: a reference object, or typed in by the user. */
+export type CalibrationReference = ReferenceId | 'custom';
+
 export type MeasurementKind = 'line' | 'slice' | 'circle' | 'spline';
 
 /** The points clicked to find a circle; three once it is known. The circle always runs through all three. */

@@ -1,0 +1,362 @@
+{
+  "projects": [
+    {
+      "id": "mock-5d21a7",
+      "customer": "Sarah Miller",
+      "category": "table",
+      "style": "Square / Rectangle Table and Chairs",
+      "specialistId": "specialist-1",
+      "salesRepId": "sales-1",
+      "status": "saved",
+      "scan": "table-chair-set",
+      "createdHoursAgo": 52,
+      "uploadsHoursAgo": [51.9],
+      "convertedHoursAgo": 51.4,
+      "savedHoursAgo": 3,
+      "measurementData": {
+        "version": 2,
+        "calibration": {
+          "calA": [-7.4102, 0.5492, 4.8384],
+          "calB": [-6.8389, 5.0193, 3.9799],
+          "calLength": 30,
+          "calUnit": "in",
+          "calMode": "y",
+          "calReference": "table"
+        },
+        "measurements": [
+          {
+            "id": "mock-m4",
+            "name": "Length",
+            "colorIndex": 0,
+            "visible": true,
+            "a": [-6.8389, 5.0193, 3.9799],
+            "b": [12.1109, 5.5151, -0.0209],
+            "selectedAxis": "euclidean"
+          },
+          {
+            "id": "mock-m5",
+            "name": "Width",
+            "colorIndex": 1,
+            "visible": true,
+            "a": [-7.7212, 5.1234, -0.1611],
+            "b": [-6.8389, 5.0193, 3.9799],
+            "selectedAxis": "euclidean"
+          },
+          {
+            "id": "mock-m6",
+            "name": "Height",
+            "colorIndex": 2,
+            "visible": true,
+            "a": [-7.4102, 0.5492, 4.8384],
+            "b": [-6.8389, 5.0193, 3.9799],
+            "selectedAxis": "y"
+          }
+        ],
+        "nextColorIndex": 3
+      }
+    },
+    {
+      "id": "mock-8c40e2",
+      "customer": "Daniel Carter",
+      "category": "sectional",
+      "style": "Circular Sofa",
+      "specialistId": "specialist-1",
+      "salesRepId": "sales-1",
+      "status": "saved",
+      "scan": "circular-seating",
+      "createdHoursAgo": 122,
+      "uploadsHoursAgo": [121.8, 98],
+      "convertedHoursAgo": 97.3,
+      "savedHoursAgo": 26,
+      "measurementData": {
+        "version": 2,
+        "calibration": {
+          "calA": [0.2781, 0.1913, 1.7055],
+          "calB": [0.2578, 1.9727, 0.8522],
+          "calLength": 30,
+          "calUnit": "in",
+          "calMode": "y",
+          "calReference": "table"
+        },
+        "measurements": [
+          {
+            "id": "mock-m1",
+            "name": "Outside width",
+            "colorIndex": 0,
+            "visible": true,
+            "a": [-2.8376, 2.1212, -0.7088],
+            "b": [3.3975, 2.1685, -0.7092],
+            "selectedAxis": "euclidean"
+          },
+          {
+            "id": "mock-m2",
+            "name": "Seat height",
+            "colorIndex": 1,
+            "visible": true,
+            "a": [0.2781, 0.1913, 1.7055],
+            "b": [-1.8088, 1.1404, -0.738],
+            "selectedAxis": "y"
+          },
+          {
+            "id": "mock-m3",
+            "name": "Table diameter",
+            "colorIndex": 2,
+            "visible": true,
+            "kind": "circle",
+            "a": [0.2394, 1.9435, -0.6241],
+            "b": [1.5124, 1.9485, -1.3726],
+            "selectedAxis": "euclidean",
+            "circle": {
+              "points": [[0.2578, 1.9727, 0.8522], [-1.0227, 1.909, -1.3901], [1.5124, 1.9485, -1.3726]]
+            }
+          }
+        ],
+        "nextColorIndex": 3
+      }
+    },
+    {
+      "id": "mock-b7193f",
+      "customer": "Rachel Dunn",
+      "category": "kitchen",
+      "style": "Outdoor Bar",
+      "specialistId": "specialist-1",
+      "salesRepId": null,
+      "status": "saved",
+      "scan": "canopy-tent",
+      "createdHoursAgo": 2640,
+      "uploadsHoursAgo": [2639],
+      "convertedHoursAgo": 2638.2,
+      "savedHoursAgo": 2590,
+      "measurementData": {
+        "version": 2,
+        "calibration": {
+          "calA": [-0.5234, 0.1657, 1.9969],
+          "calB": [-0.376, 2.3832, 1.7957],
+          "calLength": 96,
+          "calUnit": "in",
+          "calMode": "y",
+          "calReference": "custom"
+        },
+        "measurements": [
+          {
+            "id": "mock-m7",
+            "name": "Roof width",
+            "colorIndex": 0,
+            "visible": true,
+            "a": [-0.376, 2.3832, 1.7957],
+            "b": [1.3843, 2.3931, 1.8509],
+            "selectedAxis": "euclidean"
+          },
+          {
+            "id": "mock-m8",
+            "name": "Roof depth",
+            "colorIndex": 1,
+            "visible": true,
+            "a": [-0.3366, 2.563, 0.0426],
+            "b": [-0.376, 2.3832, 1.7957],
+            "selectedAxis": "euclidean"
+          },
+          {
+            "id": "mock-m9",
+            "name": "Height",
+            "colorIndex": 2,
+            "visible": true,
+            "a": [-0.5234, 0.1657, 1.9969],
+            "b": [-0.376, 2.3832, 1.7957],
+            "selectedAxis": "y"
+          }
+        ],
+        "nextColorIndex": 3
+      }
+    },
+    {
+      "id": "mock-2ea6d4",
+      "customer": "Emily Brooks",
+      "category": "grill",
+      "style": "Custom Grill",
+      "specialistId": "specialist-1",
+      "salesRepId": "sales-1",
+      "status": "saved",
+      "scan": "cage",
+      "createdHoursAgo": 1080,
+      "uploadsHoursAgo": [1079.5],
+      "convertedHoursAgo": 1079,
+      "savedHoursAgo": 1002,
+      "measurementData": {
+        "version": 2,
+        "calibration": {
+          "calA": [-1.1578, 0.9292, 0.2448],
+          "calB": [-1.1583, 6.9126, -0.2949],
+          "calLength": 36,
+          "calUnit": "in",
+          "calMode": "y",
+          "calReference": "custom"
+        },
+        "measurements": [
+          {
+            "id": "mock-m10",
+            "name": "Depth",
+            "colorIndex": 0,
+            "visible": true,
+            "a": [-3.5575, 6.6099, -1.7576],
+            "b": [-1.1583, 6.9126, -0.2949],
+            "selectedAxis": "euclidean"
+          },
+          {
+            "id": "mock-m11",
+            "name": "Height",
+            "colorIndex": 1,
+            "visible": true,
+            "a": [-1.1578, 0.9292, 0.2448],
+            "b": [-1.1583, 6.9126, -0.2949],
+            "selectedAxis": "y"
+          }
+        ],
+        "nextColorIndex": 2
+      }
+    },
+    {
+      "id": "mock-f03b58",
+      "customer": "Priya Nair",
+      "category": null,
+      "style": null,
+      "specialistId": "specialist-1",
+      "salesRepId": "sales-1",
+      "status": "converted",
+      "scan": "egg-shaped-chair",
+      "createdHoursAgo": 5,
+      "uploadsHoursAgo": [4.9],
+      "convertedHoursAgo": 4.2
+    },
+    {
+      "id": "mock-61c9ae",
+      "customer": "Karen Hughes",
+      "category": "table",
+      "style": "Dining Table Set",
+      "specialistId": null,
+      "salesRepId": "sales-1",
+      "status": "converted",
+      "scan": "table-chair-set",
+      "createdHoursAgo": 30,
+      "uploadsHoursAgo": [29.8],
+      "convertedHoursAgo": 29.3
+    },
+    {
+      "id": "mock-d47f12",
+      "customer": "Marcus Lee",
+      "category": "sectional",
+      "style": "L-Shape, Curved",
+      "specialistId": "specialist-1",
+      "salesRepId": null,
+      "status": "saved",
+      "scan": "circular-seating",
+      "createdHoursAgo": 400,
+      "uploadsHoursAgo": [399.5],
+      "convertedHoursAgo": 398.9,
+      "savedHoursAgo": 390,
+      "measurementData": {
+        "version": 2,
+        "calibration": {
+          "calA": null,
+          "calB": null,
+          "calLength": null,
+          "calUnit": "in",
+          "calMode": "y",
+          "calReference": null
+        },
+        "measurements": [],
+        "nextColorIndex": 0
+      }
+    },
+    {
+      "id": "mock-a95e30",
+      "customer": "Liam Foster",
+      "category": "grill",
+      "style": "Built-in Grill",
+      "specialistId": "specialist-1",
+      "salesRepId": "sales-1",
+      "status": "processing",
+      "createdHoursAgo": 0.4,
+      "uploadsHoursAgo": [0.3],
+      "stage": "aerotriangulation",
+      "progress": 38
+    },
+    {
+      "id": "mock-3fb8c6",
+      "customer": "Grace Kim",
+      "category": "kitchen",
+      "style": "L-Shaped – Left",
+      "specialistId": "specialist-1",
+      "salesRepId": "sales-1",
+      "status": "processing",
+      "createdHoursAgo": 0.9,
+      "uploadsHoursAgo": [0.8],
+      "stage": "reconstruction",
+      "progress": 71
+    },
+    {
+      "id": "mock-e1740d",
+      "customer": "Olivia Hayes",
+      "category": "sectional",
+      "style": "U-Shape with Chaise",
+      "specialistId": null,
+      "salesRepId": "sales-1",
+      "status": "processing",
+      "createdHoursAgo": 7,
+      "uploadsHoursAgo": [6.5],
+      "stage": "reconstruction",
+      "progress": 82
+    },
+    {
+      "id": "mock-90d2fb",
+      "customer": "Noah Bennett",
+      "category": "table",
+      "style": "Picnic Table",
+      "specialistId": null,
+      "salesRepId": null,
+      "status": "queued",
+      "createdHoursAgo": 0.15,
+      "uploadsHoursAgo": [0.1]
+    },
+    {
+      "id": "mock-c6582a",
+      "customer": "Ethan Ross",
+      "category": "grill",
+      "style": "Kamado Grill",
+      "specialistId": "specialist-1",
+      "salesRepId": "sales-1",
+      "status": "failed",
+      "scan": "cage",
+      "createdHoursAgo": 20,
+      "uploadsHoursAgo": [19.7],
+      "stage": "aerotriangulation",
+      "error": "The images could not be aligned. Walk around the product slowly and keep it in view the whole time."
+    },
+    {
+      "id": "mock-7b0e94",
+      "customer": "Ava Thompson",
+      "category": "kitchen",
+      "style": "Curved Bar",
+      "specialistId": "specialist-1",
+      "salesRepId": null,
+      "status": "failed",
+      "scan": "canopy-tent",
+      "createdHoursAgo": 170,
+      "uploadsHoursAgo": [169, 75],
+      "stage": "extracting_frames",
+      "error": "The video is too dark to read."
+    },
+    {
+      "id": "mock-48a3d1",
+      "customer": "Hannah Wells",
+      "category": "table",
+      "style": "Round Table",
+      "specialistId": null,
+      "salesRepId": "sales-1",
+      "status": "created",
+      "scan": "table-chair-set",
+      "createdHoursAgo": 2,
+      "uploadsHoursAgo": []
+    }
+  ]
+}
