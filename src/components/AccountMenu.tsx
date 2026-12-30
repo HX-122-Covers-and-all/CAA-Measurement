@@ -7,7 +7,7 @@ import { useStores } from '@/hooks/useStores';
 import { cn } from '@/utils/cn';
 
 export const AccountMenu = observer(function AccountMenu() {
-  const { auth } = useStores();
+  const { auth, ui, uploads } = useStores();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const close = useCallback(() => setOpen(false), []);
@@ -19,7 +19,13 @@ export const AccountMenu = observer(function AccountMenu() {
 
   const signOut = () => {
     close();
-    void auth.signOut();
+    if (!uploads.hasActive) return void auth.signOut();
+    ui.askConfirm({
+      title: 'Sign out while a video is uploading?',
+      description: 'The upload carries on as long as this tab stays open.',
+      confirmLabel: 'Sign out',
+      onConfirm: () => void auth.signOut(),
+    });
   };
 
   return (

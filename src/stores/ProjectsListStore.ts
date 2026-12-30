@@ -1,141 +1,200 @@
-import { makeAutoObservable, observableShallow, runInAction } from 'mobx';
+import { makeAutoObservable, observableRef, runInAction } from 'mobx';
+import { shapeFor, STYLE_NOT_SET } from '@/config/products';
 import { errorMessage } from '@/services/http';
-import type { RunStatus, RunSummary } from '@/types/api';
+import type { RunDetail, RunStatus, RunSummary } from '@/types/api';
+import type { ProductCategory, ProjectMeta } from '@/types/projectMeta';
+import { ANY_DATE, matchesDate, type DateFilter } from '@/utils/dateFilter';
+import { parseProjectFile } from '@/utils/projectFile';
+import { projectState, type ProjectStatus } from '@/utils/projectStatus';
 import type { RootStore } from './RootStore';
 
-const PAGE_SIZE = 20;
 const API_PAGE_SIZE = 100;
-const SEARCH_DEBOUNCE_MS = 300;
-export const LISTED_STATUSES: readonly RunStatus[] = [
-  'created',
-  'queued',
-  'processing',
-  'converted',
-  'saved',
-  'failed',
-];
+const MAX_SCALE_CHECKS = 4;
 
-/** Statuses fetched for name checks but never shown in the Projects list. */
-const HIDDEN_STATUSES: readonly RunStatus[] = ['created'];
+export const LISTED_STATUSES: readonly RunStatus[] = ['created', 'queued', 'processing', 'converted', 'saved', 'failed'];
 
-export const STATUS_FILTERS = ['all', 'saved', 'converted', 'failed'] as const;
-export type StatusFilter = (typeof STATUS_FILTERS)[number];
+export type StatusTab = 'all' | Exclude<ProjectStatus, 'checking'> | 'unassigned';
+/** A person's id, everyone, or nobody. */
+export type PersonFilter = 'all' | 'none' | (string & {});
 
-/** The Projects page: a searchable, globally sorted list of saved and active runs. */
+export interface ProjectRow {
+  runId: string;
+  name: string;
+  meta: ProjectMeta;
+  styleLabel: string;
+  shape: string;
+  status: ProjectStatus;
+  statusLabel: string;
+  isUploading: boolean;
+  uploadError: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** Blocked work comes first, then the newest. */
+const ORDER: Record<ProjectStatus, number> = {
+  'needs-video': 0,
+  'needs-scale': 1,
+  processing: 2,
+  checking: 3,
+  ready: 3,
+  completed: 4,
+};
+
+const matchesPerson = (filter: PersonFilter, id: string | null) =>
+  filter === 'all' || (filter === 'none' ? !id : id === filter);
+
+/**
+ * The dashboard. The API can only filter by status and name, so every run is loaded and joined here with what the
+ * browser knows about it.
+ */
 export class ProjectsListStore {
-  items: RunSummary[] = [];
-  total = 0;
-  page = 0;
-  search = '';
-  status: StatusFilter = 'all';
+  runs: RunSummary[] = [];
+  /** Full details, fetched only for runs where something needs them (progress, the failure reason). */
+  details: Record<string, RunDetail> = {};
   isLoading = false;
   hasLoaded = false;
   error: string | null = null;
 
+  tab: StatusTab = 'all';
+  search = '';
+  category: ProductCategory | 'all' = 'all';
+  specialist: PersonFilter = 'all';
+  salesRep: PersonFilter = 'all';
+  created: DateFilter = ANY_DATE;
+
   private requestId = 0;
-  private searchTimer: ReturnType<typeof setTimeout> | undefined;
+  private isCheckingScales = false;
 
   private readonly root: RootStore;
 
   constructor(root: RootStore) {
     this.root = root;
-    makeAutoObservable<this, 'root' | 'requestId' | 'searchTimer'>(
+    makeAutoObservable<this, 'root' | 'requestId' | 'isCheckingScales'>(
       this,
-      { root: false, items: observableShallow, requestId: false, searchTimer: false },
+      {
+        root: false,
+        runs: observableRef,
+        details: observableRef,
+        created: observableRef,
+        requestId: false,
+        isCheckingScales: false,
+      },
       { autoBind: true },
     );
   }
 
-  get pageCount(): number {
-    return Math.max(1, Math.ceil(this.total / PAGE_SIZE));
+  /** Every project the signed-in person may see, before any filter. */
+  get rows(): ProjectRow[] {
+    const { meta, auth, uploads } = this.root;
+    return this.runs
+      .filter((run) => {
+        // Runs made before the video was part of the form and never used: hidden, as they always were.
+        if (run.status === 'created' && !meta.has(run.run_id)) return false;
+        return auth.canSeeProject(meta.get(run.run_id));
+      })
+      .map((run) => {
+        const runMeta = meta.get(run.run_id);
+        const { status, label } = projectState(run, runMeta, uploads.progress(run.run_id), this.details[run.run_id]);
+        return {
+          runId: run.run_id,
+          name: run.project_name,
+          meta: runMeta,
+          styleLabel: runMeta.style ?? STYLE_NOT_SET,
+          shape: shapeFor(runMeta.category, runMeta.style),
+          status,
+          statusLabel: label,
+          isUploading: uploads.isUploading(run.run_id),
+          uploadError: uploads.error(run.run_id),
+          createdAt: run.created_at,
+          updatedAt: run.saved_at ?? run.converted_at ?? run.created_at,
+        };
+      });
   }
 
-  get canGoBack(): boolean {
-    return this.page > 0 && !this.isLoading;
+  private get filteredRows(): ProjectRow[] {
+    const { role } = this.root.auth;
+    return this.rows.filter(
+      (row) =>
+        (this.category === 'all' || row.meta.category === this.category) &&
+        (role === 'specialist' || matchesPerson(this.specialist, row.meta.specialistId)) &&
+        (role === 'sales' || matchesPerson(this.salesRep, row.meta.salesRepId)) &&
+        matchesDate(row.createdAt, this.created),
+    );
   }
 
-  get canGoForward(): boolean {
-    return this.page + 1 < this.pageCount && !this.isLoading;
+  /** Tab counts follow the filters but not the search, as in the design. */
+  count(tab: StatusTab): number {
+    return this.filteredRows.filter((row) => this.isInTab(row, tab)).length;
+  }
+
+  get visibleRows(): ProjectRow[] {
+    const query = this.search.trim().toLowerCase();
+    return this.filteredRows
+      .filter((row) => this.isInTab(row, this.tab))
+      .filter((row) => !query || `${row.name} ${row.meta.style ?? ''}`.toLowerCase().includes(query))
+      .sort((a, b) => ORDER[a.status] - ORDER[b.status] || Date.parse(b.createdAt) - Date.parse(a.createdAt));
   }
 
   get hasActiveRuns(): boolean {
-    return this.items.some((item) => item.status === 'queued' || item.status === 'processing');
+    return this.runs.some((run) => run.status === 'queued' || run.status === 'processing');
   }
 
-  get isEmpty(): boolean {
-    return this.hasLoaded && !this.isLoading && !this.error && this.items.length === 0;
+  setTab(tab: StatusTab) {
+    this.tab = tab;
   }
 
   setSearch(value: string) {
     this.search = value;
-    clearTimeout(this.searchTimer);
-    this.searchTimer = setTimeout(() => this.load(0), SEARCH_DEBOUNCE_MS);
   }
 
-  setStatus(value: StatusFilter) {
-    this.status = value;
-    void this.load(0);
+  setCategory(value: ProductCategory | 'all') {
+    this.category = value;
   }
 
-  nextPage() {
-    if (this.canGoForward) void this.load(this.page + 1);
+  setSpecialist(value: PersonFilter) {
+    this.specialist = value;
   }
 
-  previousPage() {
-    if (this.canGoBack) void this.load(this.page - 1);
+  setSalesRep(value: PersonFilter) {
+    this.salesRep = value;
   }
 
-  /** `silent` refreshes in the background without the loading state (no dimming of the table). */
-  async load(page = this.page, silent = false) {
+  setCreated(value: DateFilter) {
+    this.created = value;
+  }
+
+  clearFilters() {
+    this.tab = 'all';
+    this.search = '';
+    this.category = 'all';
+    this.specialist = 'all';
+    this.salesRep = 'all';
+    this.created = ANY_DATE;
+  }
+
+  /** `silent` refreshes in the background: a failure keeps the rows already on screen. */
+  async load(silent = false) {
     const requestId = ++this.requestId;
-    this.page = page;
-    if (!silent) this.isLoading = true;
-    if (!silent) this.error = null;
-
+    if (!silent) {
+      this.isLoading = true;
+      this.error = null;
+    }
     try {
-      const requiredCount = (page + 1) * PAGE_SIZE;
-      const offsets = Array.from(
-        { length: Math.ceil(requiredCount / API_PAGE_SIZE) },
-        (_, index) => index * API_PAGE_SIZE,
-      );
-      const statuses = (this.status === 'all' ? LISTED_STATUSES : [this.status]).filter(
-        (status) => !HIDDEN_STATUSES.includes(status),
-      );
-      const results = await Promise.all(
-        statuses.map(async (status) => {
-          const pages = await Promise.all(
-            offsets.map((offset) =>
-              this.root.api.list({
-                status,
-                project_name: this.search.trim() || undefined,
-                limit: Math.min(API_PAGE_SIZE, requiredCount - offset),
-                offset,
-              }),
-            ),
-          );
-          if (pages.some((result) => !Array.isArray(result?.items))) {
-            throw new Error('Unexpected response from the runs API.');
-          }
-          return {
-            total: pages[0]?.total ?? 0,
-            items: pages.flatMap((result) => result.items),
-          };
-        }),
-      );
+      const lists = await Promise.all(LISTED_STATUSES.map((status) => this.loadStatus(status)));
       if (requestId !== this.requestId) return;
+      // A run can change status between two of the requests and be listed twice; the later status wins.
+      const byId = new Map(lists.flat().map((run) => [run.run_id, run]));
       runInAction(() => {
-        const allItems = results.flatMap((result) => result.items);
-        allItems.sort((a, b) => {
-          const timeDifference = Date.parse(b.created_at) - Date.parse(a.created_at);
-          return timeDifference || a.run_id.localeCompare(b.run_id);
-        });
-        this.items = allItems.slice(page * PAGE_SIZE, requiredCount);
-        this.total = results.reduce((sum, result) => sum + result.total, 0);
+        this.runs = [...byId.values()];
+        this.error = null;
       });
+      void this.loadProgress();
+      void this.checkScales();
     } catch (error) {
       if (requestId !== this.requestId) return;
       runInAction(() => {
-        if (!silent) this.error = errorMessage(error, 'Could not load projects.');
+        if (!silent || !this.hasLoaded) this.error = errorMessage(error, 'Could not load projects.');
       });
     } finally {
       if (requestId === this.requestId) {
@@ -144,6 +203,65 @@ export class ProjectsListStore {
           this.hasLoaded = true;
         });
       }
+    }
+  }
+
+  async loadDetail(runId: string) {
+    try {
+      const detail = await this.root.api.get(runId);
+      runInAction(() => {
+        this.details = { ...this.details, [runId]: detail };
+      });
+    } catch {
+      /* Only adds detail to a row that is already shown; the next refresh tries again. */
+    }
+  }
+
+  private isInTab(row: ProjectRow, tab: StatusTab): boolean {
+    if (tab === 'all') return true;
+    if (tab === 'unassigned') return !row.meta.specialistId || !row.meta.salesRepId;
+    return row.status === tab;
+  }
+
+  private async loadStatus(status: RunStatus): Promise<RunSummary[]> {
+    const items: RunSummary[] = [];
+    for (;;) {
+      const page = await this.root.api.list({ status, limit: API_PAGE_SIZE, offset: items.length });
+      if (!Array.isArray(page?.items)) throw new Error('Unexpected response from the runs API.');
+      items.push(...page.items);
+      if (page.items.length === 0 || items.length >= page.total) return items;
+    }
+  }
+
+  private async loadProgress() {
+    const active = this.runs.filter((run) => run.status === 'processing' || run.status === 'queued');
+    await Promise.all(active.map((run) => this.loadDetail(run.run_id)));
+  }
+
+  /** Reads the saved file of each run whose scale is not known yet, a few at a time, and remembers the answer. */
+  private async checkScales() {
+    if (this.isCheckingScales) return;
+    this.isCheckingScales = true;
+    const { api, meta } = this.root;
+    const waiting = this.rows
+      .filter((row) => row.status === 'checking')
+      .map((row) => row.runId);
+    const worker = async () => {
+      for (let runId = waiting.shift(); runId; runId = waiting.shift()) {
+        try {
+          const run = await api.get(runId);
+          const saved = run.json_url ? parseProjectFile(await api.fetchProjectFile(run.json_url)) : null;
+          const c = saved?.data.calibration;
+          await meta.update(runId, { scale: { savedAt: run.saved_at, isSet: !!(c?.calA && c.calB && c.calLength) } });
+        } catch {
+          /* Stays "checking"; the next load tries again. */
+        }
+      }
+    };
+    try {
+      await Promise.all(Array.from({ length: MAX_SCALE_CHECKS }, worker));
+    } finally {
+      this.isCheckingScales = false;
     }
   }
 }

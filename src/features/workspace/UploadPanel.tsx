@@ -6,6 +6,7 @@ import { ProgressBar } from '@/components/ui/ProgressBar';
 import { Spinner } from '@/components/ui/Spinner';
 import { useStores } from '@/hooks/useStores';
 import { cn } from '@/utils/cn';
+import { VIDEO_ACCEPT } from '@/utils/videoFile';
 import { UPLOAD_STAGES } from './steps';
 
 /** Centre card shown over the empty viewport until the model is in the viewer. */
@@ -68,7 +69,7 @@ export const UploadPanel = observer(function UploadPanel() {
                 Retry status check
               </Button>
             )}
-            {project.canCancelUpload && (
+            {project.isUploading && (
               <Button className="self-end" onClick={project.cancelUpload}>
                 Cancel upload
               </Button>
@@ -83,7 +84,7 @@ export const UploadPanel = observer(function UploadPanel() {
               </p>
             </div>
             <Dropzone
-              accept=".mp4,.mov,.avi,.wmv,.mpg,.mpeg"
+              accept={VIDEO_ACCEPT}
               onFile={project.uploadFile}
               hint="MP4, MOV, AVI, WMV, MPG or MPEG · max 5 GB"
               disabled={!project.canUploadVideo}

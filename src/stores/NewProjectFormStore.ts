@@ -1,15 +1,21 @@
-import { makeAutoObservable, runInAction } from 'mobx';
+import { makeAutoObservable, observableRef, runInAction } from 'mobx';
 import { errorMessage } from '@/services/http';
-import type { RootStore } from './RootStore';
+import type { ProductCategory } from '@/types/projectMeta';
+import { videoFileError } from '@/utils/videoFile';
 import { LISTED_STATUSES } from './ProjectsListStore';
+import type { RootStore } from './RootStore';
 
-const MAX_NAME_LENGTH = 255;
+const MAX_NAME_LENGTH = 40;
 const NAME_CHECK_LIMIT = 100;
 
-/** State of the "New project" dialog: project name and project creation. */
+/** The "New project" dialog. Creating a project starts its video upload, which carries on in the background. */
 export class NewProjectFormStore {
   isOpen = false;
   name = '';
+  category: ProductCategory | null = null;
+  style = '';
+  video: File | null = null;
+  videoError: string | null = null;
   isSubmitting = false;
   submitError: string | null = null;
 
@@ -17,7 +23,7 @@ export class NewProjectFormStore {
 
   constructor(root: RootStore) {
     this.root = root;
-    makeAutoObservable<this, 'root'>(this, { root: false }, { autoBind: true });
+    makeAutoObservable<this, 'root'>(this, { root: false, video: observableRef }, { autoBind: true });
   }
 
   get trimmedName(): string {
@@ -29,7 +35,15 @@ export class NewProjectFormStore {
   }
 
   get canSubmit(): boolean {
-    return this.trimmedName.length > 0 && !this.nameError && !this.isSubmitting;
+    return (
+      this.trimmedName.length > 0 &&
+      !this.nameError &&
+      this.category !== null &&
+      this.style !== '' &&
+      this.video !== null &&
+      this.root.project.captureAvailable &&
+      !this.isSubmitting
+    );
   }
 
   open() {
@@ -45,33 +59,56 @@ export class NewProjectFormStore {
 
   setName(value: string) {
     this.name = value;
+    this.submitError = null;
   }
 
-  async submit(): Promise<string | null> {
-    if (!this.canSubmit) return null;
+  setCategory(value: ProductCategory) {
+    if (value !== this.category) this.style = '';
+    this.category = value;
+  }
+
+  setStyle(value: string) {
+    this.style = value;
+  }
+
+  setVideo(file: File | null) {
+    this.videoError = file && videoFileError(file);
+    this.video = this.videoError ? null : file;
+  }
+
+  async submit() {
+    const { category, style, video } = this;
+    if (!this.canSubmit || !video) return;
+    const { api, auth, meta, uploads, projects } = this.root;
     this.isSubmitting = true;
     this.submitError = null;
 
     try {
       if (await this.isNameTaken(this.trimmedName)) {
         runInAction(() => {
-          this.isSubmitting = false;
-          this.submitError = `A project named "${this.trimmedName}" already exists. Choose a different name.`;
+          this.submitError =
+            'There is already a project for this customer. Add the product to tell them apart, such as Sarah Miller, table.';
         });
-        return null;
+        return;
       }
-      const runId = await this.root.project.create(this.trimmedName);
+      const run = await api.create(this.trimmedName);
+      const { user } = auth;
+      await meta.update(run.run_id, { category, style, salesRepId: user?.role === 'sales' ? user.id : null });
+      void uploads.start(run.run_id, video);
       runInAction(() => {
         this.isSubmitting = false;
         this.close();
+        projects.clearFilters();
       });
-      return runId;
+      void projects.load(true);
     } catch (error) {
       runInAction(() => {
-        this.isSubmitting = false;
         this.submitError = errorMessage(error, 'Could not create the project.');
       });
-      return null;
+    } finally {
+      runInAction(() => {
+        this.isSubmitting = false;
+      });
     }
   }
 
@@ -81,13 +118,15 @@ export class NewProjectFormStore {
     const results = await Promise.all(
       LISTED_STATUSES.map((status) => this.root.api.list({ status, project_name: name, limit: NAME_CHECK_LIMIT })),
     );
-    return results.some((result) =>
-      result.items.some((item) => item.project_name.trim().toLowerCase() === key),
-    );
+    return results.some((result) => result.items.some((item) => item.project_name.trim().toLowerCase() === key));
   }
 
   private reset() {
     this.name = '';
+    this.category = null;
+    this.style = '';
+    this.video = null;
+    this.videoError = null;
     this.submitError = null;
   }
 }

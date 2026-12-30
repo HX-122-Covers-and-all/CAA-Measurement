@@ -2,6 +2,7 @@ import { createBrowserRouter, Navigate } from 'react-router';
 import { LoginPage } from '@/features/auth/LoginPage';
 import { RequireAuth } from '@/features/auth/RequireAuth';
 import { ProjectsPage } from '@/features/projects/ProjectsPage';
+import { TestProjectsPage } from '@/features/testUpload/TestProjectsPage';
 import { AppLayout } from './AppLayout';
 import { LOGIN_PATH, PROJECTS_PATH, TEST_UPLOAD_NEW_PATH, TEST_UPLOAD_PATH } from './routes';
 import { TestDataLayout } from './TestDataLayout';
@@ -24,7 +25,7 @@ export const router = createBrowserRouter([
       {
         element: <TestDataLayout />,
         children: [
-          { path: TEST_UPLOAD_PATH, element: <ProjectsPage /> },
+          { path: TEST_UPLOAD_PATH, element: <TestProjectsPage /> },
           {
             path: TEST_UPLOAD_NEW_PATH,
             lazy: async () => ({ Component: (await import('@/features/testUpload/TestUploadPage')).TestUploadPage }),

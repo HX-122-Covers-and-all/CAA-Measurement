@@ -5,11 +5,9 @@ import { SAVE_VERSION, type SavedMeasurementData } from '@/types/projectFile';
 import { downloadBlob, downloadFromUrl, toFileStem } from '@/utils/download';
 import { exportModel, type ModelFormat } from '@/utils/modelExport';
 import { buildProjectFile, parseProjectFile } from '@/utils/projectFile';
+import { videoFileError } from '@/utils/videoFile';
 import type { RootStore } from './RootStore';
 
-const MAX_VIDEO_BYTES = 5 * 1024 * 1024 * 1024;
-const VIDEO_TOO_LARGE = 'Video too large (max 5 GB).';
-const VIDEO_EXTENSIONS = new Set(['.mp4', '.mov', '.avi', '.wmv', '.mpg', '.mpeg']);
 const ACTIVE_RUN_KEY = 'itwin.activeRun';
 const POLL_INTERVAL_MS = 4000;
 const MAX_POLL_FAILURES = 15;
@@ -42,22 +40,16 @@ function waitForNextPoll(signal: AbortSignal): Promise<void> {
   });
 }
 
-function fileExtension(filename: string): string {
-  const dot = filename.lastIndexOf('.');
-  return dot < 0 ? '' : filename.slice(dot).toLowerCase();
-}
-
 /** The project (backend "run") open in the workspace: loading, video processing and saving. */
 export class ProjectStore {
   runId: string | null = null;
   name = '';
   status: RunStatus | null = null;
+  savedAt: string | null = null;
 
   isOpening = false;
   openError: string | null = null;
 
-  uploadPhase: 'idle' | 'uploading' = 'idle';
-  uploadProgress = 0;
   uploadError: string | null = null;
   processingStage: string | null = null;
   processingProgress: number | null = null;
@@ -81,10 +73,6 @@ export class ProjectStore {
   private openCount = 0;
   /** Snapshot of the data at the last save/open, used to detect unsaved changes. */
   private savedSnapshot: string | null = null;
-  private uploadAbort: AbortController | null = null;
-  private readonly activeUploads = new Map<string, { abort: AbortController; progress: number }>();
-  /** Run ids whose video is uploading from this tab (drives the History "Uploading" badge). */
-  uploadingRunIds = new Set<string>();
   private processingAbort: AbortController | null = null;
   private healthRequest: Promise<void> | null = null;
 
@@ -94,13 +82,11 @@ export class ProjectStore {
     this.root = root;
     makeAutoObservable<
       this,
-      'root' | 'uploadAbort' | 'activeUploads' | 'processingAbort' | 'healthRequest'
+      'root' | 'processingAbort' | 'healthRequest'
     >(
       this,
       {
         root: false,
-        uploadAbort: false,
-        activeUploads: false,
         processingAbort: false,
         healthRequest: false,
       },
@@ -109,7 +95,7 @@ export class ProjectStore {
   }
 
   get isUploading(): boolean {
-    return this.uploadPhase !== 'idle';
+    return this.root.uploads.isUploading(this.runId);
   }
 
   get isProcessing(): boolean {
@@ -147,8 +133,8 @@ export class ProjectStore {
   }
 
   get uploadStage(): { index: number; percent: number | null; label: string } | null {
-    if (this.uploadPhase === 'uploading') {
-      return { index: 0, percent: this.uploadProgress, label: 'Uploading video' };
+    if (this.isUploading) {
+      return { index: 0, percent: this.root.uploads.progress(this.runId), label: 'Uploading video' };
     }
     if (this.isProcessing) {
       const stage = this.processingStage ?? (this.status === 'queued' ? 'queued' : 'starting');
@@ -248,35 +234,12 @@ export class ProjectStore {
     }
   }
 
-  get canCancelUpload(): boolean {
-    return this.uploadPhase === 'uploading';
-  }
-
-  /** Creates an empty project and returns its run id. */
-  async create(name: string): Promise<string> {
-    const run = await this.root.api.create(name);
-    runInAction(() => {
-      this.close();
-      this.runId = run.run_id;
-      this.name = run.project_name;
-      this.status = run.status;
-    });
-    return run.run_id;
-  }
-
   async open(runId: string) {
     // Always rebuild from the server: the UI must match this project, not whatever was left on screen.
     this.close();
     const token = ++this.openCount;
     this.runId = runId;
     this.isOpening = true;
-
-    const activeUpload = this.activeUploads.get(runId);
-    if (activeUpload) {
-      this.uploadAbort = activeUpload.abort;
-      this.uploadPhase = 'uploading';
-      this.uploadProgress = activeUpload.progress;
-    }
 
     try {
       let run = await this.root.api.get(runId);
@@ -325,13 +288,9 @@ export class ProjectStore {
   }
 
   async uploadFile(file: File) {
-    const ext = fileExtension(file.name);
-    if (!VIDEO_EXTENSIONS.has(ext)) {
-      this.uploadError = 'Choose a video file (.mp4, .mov, .avi, .wmv, .mpg or .mpeg).';
-      return;
-    }
-    if (file.size > MAX_VIDEO_BYTES) {
-      this.uploadError = VIDEO_TOO_LARGE;
+    const fileError = videoFileError(file);
+    if (fileError) {
+      this.uploadError = fileError;
       return;
     }
     if (!this.canUploadVideo) {
@@ -339,17 +298,27 @@ export class ProjectStore {
         this.captureMessage ?? 'Video processing is unavailable. Please try again later.';
       return;
     }
-    await this.upload(file);
+    if (!this.runId) return;
+    this.uploadError = null;
+    await this.root.uploads.start(this.runId, file);
   }
 
   cancelUpload() {
-    this.uploadAbort?.abort();
-    if (this.runId) {
-      this.uploadingRunIds.delete(this.runId);
-      this.activeUploads.delete(this.runId);
-    }
-    this.uploadAbort = null;
-    this.uploadPhase = 'idle';
+    if (this.runId) this.root.uploads.cancel(this.runId);
+  }
+
+  /** The open project's video has arrived: follow the model being made from it. */
+  onUploadFinished(runId: string, status: RunStatus) {
+    if (this.runId !== runId) return;
+    this.status = status;
+    this.processingStage = 'queued';
+    this.processingProgress = 0;
+    this.saveActiveRun(true);
+    this.startPolling(runId);
+  }
+
+  onUploadFailed(runId: string, message: string) {
+    if (this.runId === runId) this.uploadError = message;
   }
 
   stopPolling() {
@@ -374,9 +343,16 @@ export class ProjectStore {
     try {
       const response = await this.root.api.save(runId, file);
       runInAction(() => {
+        if (this.runId !== runId) return;
         this.status = response.status;
+        this.savedAt = response.saved_at;
         this.savedSnapshot = snapshot;
       });
+      if (!this.root.isTestData) {
+        const { calA, calB, calLength } = file.measurementData.calibration;
+        const isSet = !!(calA && calB && calLength);
+        await this.root.meta.update(runId, { scale: { savedAt: response.saved_at, isSet } });
+      }
     } catch (error) {
       runInAction(() => {
         this.saveError = errorMessage(error, 'Could not save the project.');
@@ -395,17 +371,14 @@ export class ProjectStore {
 
   /** Clears the open project and everything shown in the workspace. */
   close() {
-    // An in-flight upload keeps running in the background; it is re-attached if the project is reopened.
-    this.uploadAbort = null;
-    this.uploadPhase = 'idle';
     this.stopPolling();
     this.saveActiveRun(false);
     this.runId = null;
     this.name = '';
     this.status = null;
+    this.savedAt = null;
     this.isOpening = false;
     this.openError = null;
-    this.uploadProgress = 0;
     this.uploadError = null;
     this.processingStage = null;
     this.processingProgress = null;
@@ -426,54 +399,6 @@ export class ProjectStore {
     viewer.reset();
     workspace.reset();
     history.clear();
-  }
-
-  private async upload(video: File) {
-    const runId = this.runId;
-    if (!runId) return;
-    const abort = new AbortController();
-    const entry = { abort, progress: 0 };
-    this.activeUploads.set(runId, entry);
-    this.uploadingRunIds.add(runId);
-    this.uploadAbort = abort;
-    this.uploadPhase = 'uploading';
-    this.uploadProgress = 0;
-    this.uploadError = null;
-
-    try {
-      const result = await this.root.api.uploadVideo(runId, video, {
-        signal: abort.signal,
-        onUploadProgress: (percent) =>
-          runInAction(() => {
-            entry.progress = percent;
-            if (this.runId === runId) this.uploadProgress = percent;
-          }),
-      });
-      this.activeUploads.delete(runId);
-      runInAction(() => this.uploadingRunIds.delete(runId));
-      if (this.runId !== runId) return;
-      runInAction(() => {
-        this.status = result.status;
-        this.processingStage = 'queued';
-        this.processingProgress = 0;
-        this.uploadPhase = 'idle';
-      });
-      this.saveActiveRun(true);
-      this.startPolling(runId);
-    } catch (error) {
-      this.activeUploads.delete(runId);
-      runInAction(() => this.uploadingRunIds.delete(runId));
-      if (isAbortError(error) || this.runId !== runId) return;
-      runInAction(() => {
-        this.uploadPhase = 'idle';
-        this.uploadError =
-          error instanceof ApiError && error.status === 413
-            ? VIDEO_TOO_LARGE
-            : errorMessage(error, 'Video upload failed. Please try again.');
-      });
-    } finally {
-      if (this.uploadAbort === abort) this.uploadAbort = null;
-    }
   }
 
   private startPolling(runId: string) {
@@ -537,6 +462,7 @@ export class ProjectStore {
   private applyRunDetails(run: RunDetail) {
     this.name = run.project_name;
     this.status = run.status;
+    this.savedAt = run.saved_at;
     this.uploadError = run.status === 'failed' ? run.error : null;
     this.processingStage = run.stage;
     this.processingProgress = run.progress;

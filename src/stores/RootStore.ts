@@ -12,7 +12,9 @@ import { ProjectMetaStore } from './ProjectMetaStore';
 import { ProjectsListStore } from './ProjectsListStore';
 import { ProjectStore } from './ProjectStore';
 import { SelectionStore } from './SelectionStore';
+import { TestProjectsStore } from './TestProjectsStore';
 import { UIStore } from './UIStore';
+import { UploadsStore } from './UploadsStore';
 import { ViewerStore } from './ViewerStore';
 import { WorkspaceStore } from './WorkspaceStore';
 
@@ -39,7 +41,9 @@ export class RootStore {
   readonly history = new HistoryStore();
   readonly auth = new AuthStore(authApi);
   readonly meta = new ProjectMetaStore(projectMetaApi);
+  readonly uploads = new UploadsStore(this);
   readonly projects = new ProjectsListStore(this);
+  readonly testProjects = new TestProjectsStore(this);
   readonly newProject = new NewProjectFormStore(this);
   readonly project = new ProjectStore(this);
   readonly model = new ModelStore();

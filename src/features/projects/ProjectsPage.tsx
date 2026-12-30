@@ -1,84 +1,167 @@
 import { observer } from 'mobx-react-lite';
-import { ChevronDown, Plus, Search, Upload } from 'lucide-react';
-import { Link } from 'react-router';
-import { TEST_UPLOAD_NEW_PATH } from '@/app/routes';
-import { buttonClasses } from '@/components/ui/buttonStyles';
-import { Logo } from '@/components/Logo';
-import { Button } from '@/components/ui/Button';
+import { useEffect, useState } from 'react';
+import { AppHeader } from '@/components/AppHeader';
+import { DateFilterMenu } from '@/components/DateFilterMenu';
+import { EmptyState } from '@/components/EmptyState';
+import { FilterMenu } from '@/components/FilterMenu';
+import { SearchField } from '@/components/SearchField';
+import { pageButton } from '@/components/ui/pageStyles';
+import { Spinner } from '@/components/ui/Spinner';
+import { CATEGORIES } from '@/config/products';
+import { useRunsRefresh } from '@/hooks/useRunsRefresh';
 import { useStores } from '@/hooks/useStores';
-import { STATUS_FILTERS, type StatusFilter } from '@/stores/ProjectsListStore';
-import { useProjectsPage } from './hooks/useProjectsPage';
+import type { ProjectRow, StatusTab } from '@/stores/ProjectsListStore';
+import type { Role } from '@/types/auth';
+import { cn } from '@/utils/cn';
+import { AssignDialog, type AssignableRole } from './AssignDialog';
 import { NewProjectDialog } from './NewProjectDialog';
-import { ProjectsTable } from './ProjectsTable';
+import { PROJECT_GRID } from './projectGrid';
+import { ProjectListRow } from './ProjectListRow';
+import { UploadVideoDialog } from './UploadVideoDialog';
 
-const STATUS_LABELS: Record<StatusFilter, string> = {
-  saved: 'Saved',
-  all: 'All statuses',
-  converted: 'Converted',
-  failed: 'Failed',
-};
+const TABS: readonly { id: StatusTab; label: string }[] = [
+  { id: 'all', label: 'All projects' },
+  { id: 'needs-video', label: 'New video needed' },
+  { id: 'needs-scale', label: 'Needs calibration' },
+  { id: 'ready', label: 'Ready to measure' },
+  { id: 'processing', label: 'Processing' },
+  { id: 'completed', label: 'Completed' },
+];
+
+const CATEGORY_OPTIONS = [
+  { value: 'all' as const, label: 'All products' },
+  ...CATEGORIES.map((c) => ({ value: c.id, label: c.plural })),
+];
 
 export const ProjectsPage = observer(function ProjectsPage() {
-  const { projects, newProject, isTestData } = useStores();
-  const { createProject } = useProjectsPage();
+  const { projects, project, newProject, auth } = useStores();
+  const [assigning, setAssigning] = useState<{ row: ProjectRow; role: AssignableRole } | null>(null);
+  const [uploading, setUploading] = useState<ProjectRow | null>(null);
+  useRunsRefresh();
+  useEffect(() => void project.checkHealth(), [project]);
+
+  const tabs = auth.canAssign ? [...TABS, { id: 'unassigned' as const, label: 'Unassigned' }] : TABS;
+  const people = (role: Role, all: string, none: string) => [
+    { value: 'all', label: all },
+    ...auth.peopleWithRole(role).map((p) => ({ value: p.id, label: p.name })),
+    { value: 'none', label: none },
+  ];
+  const rows = projects.visibleRows;
 
   return (
-    <div className="flex min-h-full flex-col">
-      <header className="flex h-14 shrink-0 items-center border-b border-gray-200 bg-white px-4 sm:px-6">
-        <Logo />
-      </header>
+    <div className="flex h-dvh flex-col bg-white text-ink">
+      <AppHeader />
 
-      <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-4 py-8 sm:px-6 sm:py-10">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div className="flex flex-col gap-1">
-            <h1 className="text-2xl font-semibold tracking-tight">Projects</h1>
-            <p className="text-sm text-gray-600">Open a saved project or check on a video that is still processing.</p>
-          </div>
-
-          <div className="flex w-full flex-wrap items-center gap-3 sm:w-auto">
-            <label className="relative flex-1 sm:w-64 sm:flex-none">
-              <span className="sr-only">Search projects</span>
-              <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-gray-500" />
-              <input
-                type="search"
-                value={projects.search}
-                onChange={(event) => projects.setSearch(event.target.value)}
-                placeholder="Search projects"
-                className="h-11 w-full rounded-lg border border-gray-300 bg-white pr-3 pl-9 text-sm shadow-xs outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-100"
-              />
-            </label>
-            <div className="relative">
-              <select
-                aria-label="Filter by status"
-                value={projects.status}
-                onChange={(event) => projects.setStatus(event.target.value as StatusFilter)}
-                className="h-11 cursor-pointer appearance-none rounded-lg border border-gray-300 bg-white pr-9 pl-3.5 text-sm text-gray-700 shadow-xs outline-none hover:bg-gray-50 focus:border-blue-600 focus:ring-4 focus:ring-blue-100"
-              >
-                {STATUS_FILTERS.map((status) => (
-                  <option key={status} value={status}>
-                    {STATUS_LABELS[status]}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown aria-hidden className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-gray-500" />
-            </div>
-            {isTestData ? (
-              <Link to={TEST_UPLOAD_NEW_PATH} className={buttonClasses('primary', 'lg')}>
-                <Upload aria-hidden className="size-4" />
-                Test upload
-              </Link>
-            ) : (
-              <Button variant="primary" size="lg" icon={Plus} onClick={newProject.open}>
-                New project
-              </Button>
-            )}
-          </div>
+      <main className="flex min-h-0 flex-1 flex-col px-4 pt-7 sm:px-10">
+        <div className="flex items-end justify-between gap-6">
+          <h1 className="text-[28px] leading-tight font-bold tracking-tight">Projects</h1>
+          {auth.canCreateProjects && (
+            <button type="button" onClick={newProject.open} className={pageButton('fill', 'h-[42px] px-5 text-sm')}>
+              New project
+            </button>
+          )}
         </div>
 
-        <ProjectsTable />
+        <div role="group" aria-label="Status" className="mt-5 flex shrink-0 gap-6 overflow-x-auto overflow-y-hidden border-b border-rule">
+          {tabs.map(({ id, label }) => {
+            const isCurrent = projects.tab === id;
+            return (
+              <button
+                key={id}
+                type="button"
+                aria-pressed={isCurrent}
+                onClick={() => projects.setTab(id)}
+                className={cn(
+                  'inline-flex cursor-pointer items-center gap-1.5 border-b-2 pb-3 text-sm whitespace-nowrap transition-colors hover:text-ink',
+                  isCurrent ? 'border-brand font-semibold text-ink' : 'border-transparent font-medium text-ink-muted',
+                )}
+              >
+                {label}
+                <span className="text-[13px] font-medium text-ink-muted">{projects.count(id)}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="mt-3.5 flex flex-wrap items-center gap-2.5">
+          <SearchField
+            label="Search projects"
+            placeholder="Search by customer or cover style"
+            value={projects.search}
+            onChange={projects.setSearch}
+          />
+          <FilterMenu name="Product category" value={projects.category} options={CATEGORY_OPTIONS} onChange={projects.setCategory} className="w-[168px]" />
+          {auth.role !== 'specialist' && (
+            <FilterMenu
+              name="Specialist"
+              value={projects.specialist}
+              options={people('specialist', 'All specialists', 'No specialist')}
+              onChange={projects.setSpecialist}
+              className="w-[168px]"
+            />
+          )}
+          {auth.role !== 'sales' && (
+            <FilterMenu
+              name="Sales rep"
+              value={projects.salesRep}
+              options={people('sales', 'All sales reps', 'No sales rep')}
+              onChange={projects.setSalesRep}
+              className="w-[160px]"
+            />
+          )}
+          <DateFilterMenu name="Date created" todayLabel="Created today" value={projects.created} onChange={projects.setCreated} className="w-[176px]" />
+        </div>
+
+        {projects.error && projects.runs.length > 0 && (
+          <p role="alert" className="mt-3 text-[13px] text-[#b42318]">
+            {projects.error}
+          </p>
+        )}
+
+        <div className="mt-3.5 min-h-0 flex-1 overflow-auto">
+          {!projects.hasLoaded ? (
+            <div className="flex justify-center py-16">
+              <Spinner label="Loading projects" className="text-ink-muted" />
+            </div>
+          ) : projects.error && projects.runs.length === 0 ? (
+            <EmptyState title="Couldn’t load projects" text={projects.error}>
+              <button type="button" onClick={() => projects.load()} className={pageButton('line')}>
+                Try again
+              </button>
+            </EmptyState>
+          ) : projects.rows.length === 0 ? (
+            <EmptyState
+              title="No projects yet"
+              text={auth.canCreateProjects ? 'Create a project and add its video to start.' : 'Projects appear here once an Admin assigns them to you.'}
+            />
+          ) : rows.length === 0 ? (
+            <EmptyState title="No projects match">
+              <button type="button" onClick={projects.clearFilters} className={pageButton('line')}>
+                Clear filters
+              </button>
+            </EmptyState>
+          ) : (
+            <div className="min-w-[1016px]">
+              <div aria-hidden className={cn(PROJECT_GRID, 'sticky top-0 z-10 border-b border-rule-soft bg-white px-3 pb-2 text-xs font-semibold text-ink-muted')}>
+                <span>Customer</span>
+                <span>Status</span>
+                <span>Specialist</span>
+                <span>Sales rep</span>
+                <span>Updated</span>
+              </div>
+              <ul>
+                {rows.map((row) => (
+                  <ProjectListRow key={row.runId} row={row} onAssign={(target, role) => setAssigning({ row: target, role })} onUpload={setUploading} />
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
       </main>
 
-      <NewProjectDialog onSubmit={createProject} />
+      <NewProjectDialog />
+      {assigning && <AssignDialog {...assigning} onClose={() => setAssigning(null)} />}
+      {uploading && <UploadVideoDialog row={uploading} onClose={() => setUploading(null)} />}
     </div>
   );
 });
