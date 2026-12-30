@@ -1,6 +1,8 @@
 import { PROJECTS_PATH } from '@/app/routes';
+import { authApi } from '@/services/authApi';
 import { projectMetaApi } from '@/services/projectMetaApi';
 import { runsApi, type RunsApi } from '@/services/runsApi';
+import { AuthStore } from './AuthStore';
 import { CalibrationStore } from './CalibrationStore';
 import { HistoryStore } from './HistoryStore';
 import { MeasurementStore } from './MeasurementStore';
@@ -35,6 +37,7 @@ export class RootStore {
 
   readonly ui = new UIStore();
   readonly history = new HistoryStore();
+  readonly auth = new AuthStore(authApi);
   readonly meta = new ProjectMetaStore(projectMetaApi);
   readonly projects = new ProjectsListStore(this);
   readonly newProject = new NewProjectFormStore(this);

@@ -1,7 +1,9 @@
 import { createBrowserRouter, Navigate } from 'react-router';
+import { LoginPage } from '@/features/auth/LoginPage';
+import { RequireAuth } from '@/features/auth/RequireAuth';
 import { ProjectsPage } from '@/features/projects/ProjectsPage';
 import { AppLayout } from './AppLayout';
-import { PROJECTS_PATH, TEST_UPLOAD_NEW_PATH, TEST_UPLOAD_PATH } from './routes';
+import { LOGIN_PATH, PROJECTS_PATH, TEST_UPLOAD_NEW_PATH, TEST_UPLOAD_PATH } from './routes';
 import { TestDataLayout } from './TestDataLayout';
 
 // The workspace pulls in three.js; load it only when a project is opened.
@@ -11,8 +13,14 @@ export const router = createBrowserRouter([
   {
     element: <AppLayout />,
     children: [
-      { path: PROJECTS_PATH, element: <ProjectsPage /> },
-      { path: `${PROJECTS_PATH}/:runId`, lazy: lazyWorkspace },
+      { path: LOGIN_PATH, element: <LoginPage /> },
+      {
+        element: <RequireAuth />,
+        children: [
+          { path: PROJECTS_PATH, element: <ProjectsPage /> },
+          { path: `${PROJECTS_PATH}/:runId`, lazy: lazyWorkspace },
+        ],
+      },
       {
         element: <TestDataLayout />,
         children: [
