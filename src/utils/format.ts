@@ -27,3 +27,26 @@ export function formatBytes(bytes: number): string {
 export function capitalize(text: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
+
+/** "Today, 9:53 AM", or "Oct 30, 2026" for another day. */
+export function formatDay(iso: string | null, withTime = false, now = new Date()): string {
+  if (!iso) return '–';
+  const date = new Date(iso);
+  const time = date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+  if (date.toDateString() === now.toDateString()) return `Today, ${time}`;
+  const day = date.toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: withTime && date.getFullYear() === now.getFullYear() ? undefined : 'numeric',
+  });
+  return withTime ? `${day}, ${time}` : day;
+}
+
+/** "< 1 min", "25 min" or "4 h 10 min". */
+export function formatDuration(ms: number): string {
+  const minutes = Math.round(ms / 60_000);
+  if (minutes < 1) return '< 1 min';
+  if (minutes < 60) return `${minutes} min`;
+  const rest = minutes % 60;
+  return `${Math.floor(minutes / 60)} h${rest ? ` ${rest} min` : ''}`;
+}
