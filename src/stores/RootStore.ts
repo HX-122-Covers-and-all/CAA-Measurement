@@ -5,6 +5,7 @@ import { runsApi, type RunsApi } from '@/services/runsApi';
 import { AuthStore } from './AuthStore';
 import { CalibrationStore } from './CalibrationStore';
 import { HistoryStore } from './HistoryStore';
+import { JobsStore } from './JobsStore';
 import { MeasurementStore } from './MeasurementStore';
 import { ModelStore } from './ModelStore';
 import { NewProjectFormStore } from './NewProjectFormStore';
@@ -43,6 +44,7 @@ export class RootStore {
   readonly meta = new ProjectMetaStore(projectMetaApi);
   readonly uploads = new UploadsStore(this);
   readonly projects = new ProjectsListStore(this);
+  readonly jobs = new JobsStore(this);
   readonly testProjects = new TestProjectsStore(this);
   readonly newProject = new NewProjectFormStore(this);
   readonly project = new ProjectStore(this);
