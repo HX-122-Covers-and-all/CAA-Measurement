@@ -6,8 +6,10 @@ import { useStores } from '@/hooks/useStores';
 import { CalibrationPanel } from '@/features/calibration/CalibrationPanel';
 import { MeasurementPanel } from '@/features/measurements/MeasurementPanel';
 import { MeasurementToolRail } from '@/features/measurements/MeasurementToolRail';
+import { cn } from '@/utils/cn';
 import { SceneCanvas } from '@/features/scene/SceneCanvas';
 import { useWorkspacePage } from './hooks/useWorkspacePage';
+import { SetupTopBar } from './SetupTopBar';
 import { TopBar } from './TopBar';
 import { SelectionMenu } from './SelectionControls';
 import { UploadPanel } from './UploadPanel';
@@ -32,7 +34,7 @@ export const WorkspacePage = observer(function WorkspacePage() {
 
   return (
     <div className="flex h-dvh flex-col">
-      <TopBar />
+      {workspace.step === 'measure' ? <TopBar /> : <SetupTopBar />}
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
         <main className="relative min-h-[50dvh] min-w-0 flex-1 bg-canvas">
           <SceneCanvas />
@@ -49,7 +51,12 @@ export const WorkspacePage = observer(function WorkspacePage() {
           )}
         </main>
         {workspace.step !== 'upload' && (
-          <aside className="flex max-h-[50dvh] shrink-0 flex-col border-t border-gray-200 bg-white lg:max-h-none lg:w-[340px] lg:border-t-0 lg:border-l">
+          <aside
+            className={cn(
+              'flex max-h-[50dvh] shrink-0 flex-col border-t border-gray-200 bg-white lg:max-h-none lg:border-t-0 lg:border-l',
+              workspace.step === 'calibrate' ? 'lg:w-[360px]' : 'lg:w-[340px]',
+            )}
+          >
             {workspace.step === 'calibrate' ? <CalibrationPanel /> : <MeasurementPanel />}
           </aside>
         )}

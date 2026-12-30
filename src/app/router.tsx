@@ -10,6 +10,9 @@ import { TestDataLayout } from './TestDataLayout';
 
 // The workspace pulls in three.js; load it only when a project is opened.
 const lazyWorkspace = async () => ({ Component: (await import('@/features/workspace/WorkspacePage')).WorkspacePage });
+const lazyProjectWorkspace = async () => ({
+  Component: (await import('@/features/workspace/ProjectWorkspacePage')).ProjectWorkspacePage,
+});
 
 export const router = createBrowserRouter([
   {
@@ -20,7 +23,7 @@ export const router = createBrowserRouter([
         element: <RequireAuth />,
         children: [
           { path: PROJECTS_PATH, element: <ProjectsPage /> },
-          { path: `${PROJECTS_PATH}/:runId`, lazy: lazyWorkspace },
+          { path: `${PROJECTS_PATH}/:runId`, lazy: lazyProjectWorkspace },
           { path: JOBS_PATH, element: <JobsPage /> },
         ],
       },

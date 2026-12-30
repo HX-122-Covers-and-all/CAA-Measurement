@@ -1,8 +1,8 @@
 import type { Step } from '@/types/workspace';
 
 export const STEPS: readonly { id: Step; label: string }[] = [
-  { id: 'upload', label: 'Upload' },
-  { id: 'calibrate', label: 'Calibration' },
+  { id: 'upload', label: 'Load Model' },
+  { id: 'calibrate', label: 'Set Calibration' },
   { id: 'measure', label: 'Measure' },
 ];
 
