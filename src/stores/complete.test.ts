@@ -33,7 +33,6 @@ async function open(role: Role, ...measurements: SavedMeasurement[]) {
       fetchProjectFile: async () => server.file,
       save,
       complete: vi.fn(setCompleted('2026-12-01T12:00:00Z')),
-      reopen: vi.fn(setCompleted(null)),
     } as unknown as RunsApi,
   });
   runInAction(() => (root.auth.user = { id: `${role}-1`, name: role, email: '', role }));
@@ -63,21 +62,18 @@ describe('marking as complete', () => {
     expect(root.project.completeBlocker).toBeNull();
   });
 
-  it('asks first, then completes, reopens, and reopens after a changed dimension', async () => {
+  it('asks first, then completes, and needs completing again after a changed dimension', async () => {
     const { root } = await open('specialist', line('Width', 1));
     root.project.askToComplete();
     expect(root.project.isCompleted).toBe(false);
     root.ui.confirm();
     await vi.waitFor(() => expect(root.project.isCompleted).toBe(true));
     expect(root.api.complete).toHaveBeenCalledWith('r', 'specialist-1');
-    await root.project.reopen();
-    expect(root.project.isCompleted).toBe(false);
-    root.project.askToComplete();
-    root.ui.confirm();
-    await vi.waitFor(() => expect(root.project.isCompleted).toBe(true));
     root.measurements.movePoint('Width', 'b', [3, 0, 0]);
+    expect(root.project.completeBlocker).toMatch(/Save your changes/);
     await root.project.save();
     expect(root.project.isCompleted).toBe(false);
+    expect(root.project.completeBlocker).toBeNull();
   });
 });
 

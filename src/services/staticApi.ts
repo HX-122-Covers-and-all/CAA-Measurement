@@ -122,10 +122,6 @@ export const staticApi: RunsApi = {
     throw new ApiError(405, READ_ONLY);
   },
 
-  async reopen(): Promise<never> {
-    throw new ApiError(405, READ_ONLY);
-  },
-
   async save(runId: string, projectFile: ProjectFile): Promise<SaveResponse> {
     if (await writeFile(runId, projectFile)) localStorage.removeItem(STORAGE_PREFIX + runId);
     else localStorage.setItem(STORAGE_PREFIX + runId, JSON.stringify(projectFile));

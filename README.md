@@ -49,7 +49,7 @@ needs the same variables at build time, or nobody can sign in to it.
      Processing can take several minutes; progress resumes when the project is reopened.
    - **Set Calibration** — click points A and B, then pick a reference object with a known height or enter a distance.
    - **Measure** — add measurements, choose straight-line or ΔX/ΔY/ΔZ, export CSV, and save. **Mark as complete** needs
-     at least one measurement, a dimension for each, and everything saved. Changing a dimension later reopens the project.
+     at least one measurement, a dimension for each, and everything saved. After a dimension is changed, the project must be marked as complete again.
 
 Categories, cover styles, assigned people and completion are kept by the backend, so everybody sees the same; open pages
 read them again every few seconds. Sign-in is not in the backend yet: it is behind `services/authApi.ts`; swap the export at

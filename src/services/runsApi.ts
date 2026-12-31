@@ -51,10 +51,6 @@ const liveApi = {
     return post<RunSummary>(`/runs/${runId}/complete`, { completed_by: completedBy });
   },
 
-  reopen(runId: string): Promise<RunSummary> {
-    return post<RunSummary>(`/runs/${runId}/reopen`, {});
-  },
-
   list(params: ListRunsParams = {}, signal?: AbortSignal): Promise<RunList> {
     return get<RunList>('/runs', { params: { ...params }, signal });
   },

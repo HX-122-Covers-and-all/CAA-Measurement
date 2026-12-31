@@ -108,7 +108,7 @@ export class ProjectStore {
   }
 
   get canComplete(): boolean {
-    return !this.root.isTestData && !this.isViewOnly && !this.isCompleted;
+    return !this.root.isTestData && !this.isViewOnly;
   }
 
   get isCompleted(): boolean {
@@ -368,27 +368,23 @@ export class ProjectStore {
     this.root.ui.askConfirm({
       title: `Mark ${this.name} as complete?`,
       description:
-        'All measurements are recorded and saved. The project will move to Completed on the dashboard. You can reopen it later.',
+        'All measurements are recorded and saved. The project will move to Completed on the dashboard.',
       confirmLabel: 'Mark as complete',
-      onConfirm: () => void this.setCompleted(true),
+      onConfirm: () => void this.complete(),
     });
   }
 
-  reopen() {
-    return this.setCompleted(false);
-  }
-
-  private async setCompleted(isComplete: boolean) {
+  private async complete() {
     const runId = this.runId;
     if (!runId || this.isCompleting) return;
     const { meta, auth } = this.root;
     this.isCompleting = true;
     this.completeError = null;
     try {
-      await (isComplete ? meta.complete(runId, auth.user?.id ?? null) : meta.reopen(runId));
+      await meta.complete(runId, auth.user?.id ?? null);
     } catch (error) {
       runInAction(() => {
-        if (this.runId === runId) this.completeError = errorMessage(error, 'Could not change the project.');
+        if (this.runId === runId) this.completeError = errorMessage(error, 'Could not mark the project as complete.');
       });
     } finally {
       runInAction(() => {
@@ -474,7 +470,7 @@ export class ProjectStore {
         this.savedAt = response.saved_at;
         this.savedSnapshot = snapshot;
       });
-      // The backend may have reopened the project
+      // A changed dimension makes the project not completed
       if (!this.root.isTestData) await this.root.meta.load(runId);
     } catch (error) {
       runInAction(() => {

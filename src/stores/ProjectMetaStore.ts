@@ -72,10 +72,6 @@ export class ProjectMetaStore {
     return this.change(runId, this.api.complete(runId, completedBy));
   }
 
-  reopen(runId: string) {
-    return this.change(runId, this.api.reopen(runId));
-  }
-
   private async change(runId: string, request: Promise<RunSummary>) {
     const run = await request;
     this.changes += 1;

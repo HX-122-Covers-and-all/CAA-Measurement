@@ -6,19 +6,12 @@ import { useStores } from '@/hooks/useStores';
 export const CompleteControls = observer(function CompleteControls() {
   const { project } = useStores();
 
-  if (project.isCompleted) {
+  if (project.isCompleted && !project.hasUnsavedChanges) {
     return (
-      <>
-        <span className="inline-flex h-8 items-center gap-1.5 rounded-full bg-[#ddf3ef] px-3 text-[13px] font-semibold text-[#0f766e]">
-          <Check aria-hidden strokeWidth={2.5} className="size-3.5" />
-          Completed
-        </span>
-        {!project.isViewOnly && (
-          <Button size="sm" loading={project.isCompleting} onClick={() => void project.reopen()}>
-            Reopen
-          </Button>
-        )}
-      </>
+      <span className="inline-flex h-8 items-center gap-1.5 rounded-full bg-[#ddf3ef] px-3 text-[13px] font-semibold text-[#0f766e]">
+        <Check aria-hidden strokeWidth={2.5} className="size-3.5" />
+        Completed
+      </span>
     );
   }
   if (!project.canComplete) return null;

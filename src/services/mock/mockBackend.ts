@@ -213,12 +213,6 @@ export const mockBackend = {
     return toDetail(run);
   },
 
-  async reopen(runId: string): Promise<RunSummary> {
-    const run = find(runId);
-    change(run, { completed_at: null });
-    return toDetail(run);
-  },
-
   async list(params: ListRunsParams = {}, signal?: AbortSignal): Promise<RunList> {
     await delay(150, signal);
     const search = params.project_name?.trim().toLowerCase();
