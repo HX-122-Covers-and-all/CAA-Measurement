@@ -6,14 +6,14 @@ import type { Person, Role } from '@/types/auth';
  */
 export const ACCOUNTS: readonly (Person & { password: string | undefined })[] = [
   {
-    id: 'admin-1',
+    id: 'bhavya',
     name: 'Bhavya',
     email: 'bhavya@hexacoder.com',
     role: 'admin',
     password: import.meta.env.VITE_ADMIN_PASSWORD,
   },
   {
-    id: 'sales-1',
+    id: 'krisha',
     name: 'Krisha',
     email: 'krisha@hexacoder.com',
     role: 'sales',
@@ -27,7 +27,7 @@ export const ACCOUNTS: readonly (Person & { password: string | undefined })[] = 
     password: import.meta.env.VITE_AJAY_PASSWORD,
   },
   {
-    id: 'specialist-1',
+    id: 'malhar',
     name: 'Malhar',
     email: 'malhar@hexacoder.com',
     role: 'specialist',

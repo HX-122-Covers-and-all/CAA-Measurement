@@ -34,7 +34,7 @@ describe('signing in with a test account', () => {
     const api = await load();
     await api.signIn('bhavya@hexacoder.com', 'only-for-this-test');
     vi.setSystemTime(new Date('2026-12-31T11:59:59Z'));
-    expect(api.restore()?.id).toBe('admin-1');
+    expect(api.restore()?.id).toBe('bhavya');
     vi.setSystemTime(new Date('2026-12-31T12:00:00Z'));
     expect(api.restore()).toBeNull();
     expect(api.expiresAt()).toBe(Date.parse('2026-12-31T12:00:00Z'));
