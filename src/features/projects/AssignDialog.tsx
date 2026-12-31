@@ -22,7 +22,7 @@ interface AssignDialogProps {
 export const AssignDialog = observer(function AssignDialog({ row, role, onClose }: AssignDialogProps) {
   const { auth, meta } = useStores();
   const isSales = role === 'sales';
-  const [personId, setPersonId] = useState((isSales ? row.meta.salesRepId : row.meta.specialistId) ?? '');
+  const [chosenId, setChosenId] = useState((isSales ? row.meta.salesRepId : row.meta.specialistId) ?? '');
   const [error, setError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const { projects } = useStores();
@@ -31,6 +31,9 @@ export const AssignDialog = observer(function AssignDialog({ row, role, onClose 
     { value: '', label: 'Unassigned' },
     ...auth.peopleWithRole(role).map((p) => ({ value: p.id, label: p.name, projects: projectsOf(p.id) })),
   ];
+
+  // An ID that belongs to nobody in the list counts as unassigned
+  const personId = people.some((p) => p.value === chosenId) ? chosenId : '';
 
   const save = async () => {
     const id = personId || null;
@@ -65,7 +68,7 @@ export const AssignDialog = observer(function AssignDialog({ row, role, onClose 
         </>
       }
     >
-      <PersonSelect label={isSales ? 'Assign Sales Rep' : 'Assign Measurement Specialist'} value={personId} options={people} onChange={setPersonId} />
+      <PersonSelect label={isSales ? 'Assign Sales Rep' : 'Assign Measurement Specialist'} value={personId} options={people} onChange={setChosenId} />
       {error && (
         <p role="alert" className="text-[13px] text-[#b42318]">
           {error}
