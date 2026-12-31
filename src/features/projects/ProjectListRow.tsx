@@ -18,8 +18,8 @@ const DOT: Record<ProjectStatus, string> = {
   'needs-scale': 'bg-[#b86e00]',
   processing: 'bg-[#a7a9ac]',
   checking: 'bg-[#a7a9ac]',
-  ready: 'bg-[#a7a9ac]',
-  completed: 'bg-[#a7a9ac]',
+  ready: 'bg-[#eab308]',
+  completed: 'bg-[#2e7d4f]',
   failed: 'bg-[#b42318]',
 };
 
