@@ -20,11 +20,25 @@ export const ACCOUNTS: readonly (Person & { password: string | undefined })[] = 
     password: import.meta.env.VITE_SALES_PASSWORD,
   },
   {
+    id: 'ajay',
+    name: 'Ajay',
+    email: 'ajay@hexacoder.com',
+    role: 'sales',
+    password: import.meta.env.VITE_AJAY_PASSWORD,
+  },
+  {
     id: 'specialist-1',
     name: 'Malhar',
     email: 'malhar@hexacoder.com',
     role: 'specialist',
     password: import.meta.env.VITE_SPECIALIST_PASSWORD,
+  },
+  {
+    id: 'lavkush',
+    name: 'Lavkush',
+    email: 'lavkush@hexacoder.com',
+    role: 'specialist',
+    password: import.meta.env.VITE_LAVKUSH_PASSWORD,
   },
 ];
 

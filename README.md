@@ -11,13 +11,15 @@ cp .env.example .env.local       # point VITE_API_BASE_URL at the backend
 npm run dev
 ```
 
-Sign-in uses three test accounts, listed with their roles in `src/config/accounts.ts`. Set their passwords in
+Sign-in uses five test accounts, listed with their roles in `src/config/accounts.ts`. Set their passwords in
 `.env.local` (not committed) and restart the dev server:
 
 ```
 VITE_ADMIN_PASSWORD=
 VITE_SALES_PASSWORD=
+VITE_AJAY_PASSWORD=
 VITE_SPECIALIST_PASSWORD=
+VITE_LAVKUSH_PASSWORD=
 ```
 
 `npm run dev:mock` fills Projects and Jobs from `src/services/mock/mockProjects.json`, using the scans in

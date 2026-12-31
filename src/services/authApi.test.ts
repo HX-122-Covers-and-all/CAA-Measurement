@@ -20,6 +20,14 @@ describe('signing in with a test account', () => {
     expect(api.restore()).toBeNull();
   });
 
+  it('signs in every Sales Rep and Specialist with their own password', async () => {
+    vi.stubEnv('VITE_AJAY_PASSWORD', 'sales-test');
+    vi.stubEnv('VITE_LAVKUSH_PASSWORD', 'specialist-test');
+    const api = await load();
+    expect(await api.signIn('ajay@hexacoder.com', 'sales-test')).toMatchObject({ id: 'ajay', role: 'sales' });
+    expect(await api.signIn('lavkush@hexacoder.com', 'specialist-test')).toMatchObject({ id: 'lavkush', role: 'specialist' });
+  });
+
   it('ends after a week', async () => {
     vi.useFakeTimers({ now: new Date('2026-12-24T12:00:00Z') });
     vi.stubEnv('VITE_ADMIN_PASSWORD', 'only-for-this-test');
@@ -43,7 +51,7 @@ describe('signing in with a test account', () => {
   });
 
   it('says so when no passwords are set up', async () => {
-    for (const name of ['ADMIN', 'SALES', 'SPECIALIST']) vi.stubEnv(`VITE_${name}_PASSWORD`, '');
+    for (const name of ['ADMIN', 'SALES', 'AJAY', 'SPECIALIST', 'LAVKUSH']) vi.stubEnv(`VITE_${name}_PASSWORD`, '');
     const api = await load();
     await expect(api.signIn('bhavya@hexacoder.com', '')).rejects.toThrow('not set up');
   });
