@@ -61,6 +61,7 @@ export class ProjectStore {
   isSaving = false;
   saveError: string | null = null;
   isChangedElsewhere = false;
+  private missedSyncs = 0;
   isCompleting = false;
   completeError: string | null = null;
   isDownloadingModel = false;
@@ -95,6 +96,11 @@ export class ProjectStore {
       },
       { autoBind: true },
     );
+  }
+
+  get syncError(): string | null {
+    if (this.missedSyncs < 2 || !this.runId) return null;
+    return this.root.meta.loadErrors[this.runId] ?? 'The backend does not answer.';
   }
 
   get isViewOnly(): boolean {
@@ -300,6 +306,9 @@ export class ProjectStore {
 
   async sync(runId: string) {
     const latest = await this.root.meta.load(runId);
+    runInAction(() => {
+      this.missedSyncs = latest ? 0 : this.missedSyncs + 1;
+    });
     if (!latest?.json_url || !this.isOutdated(latest)) return;
     if (this.isBusy) {
       this.isChangedElsewhere = true;
@@ -498,6 +507,7 @@ export class ProjectStore {
     this.processingProgress = null;
     this.saveError = null;
     this.isChangedElsewhere = false;
+    this.missedSyncs = 0;
     this.isCompleting = false;
     this.completeError = null;
     this.downloadError = null;

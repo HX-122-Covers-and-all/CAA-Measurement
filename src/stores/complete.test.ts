@@ -120,3 +120,16 @@ it('does not throw away or silently replace changes when two people save', async
   root.ui.confirm();
   await vi.waitFor(() => expect(save).toHaveBeenCalledOnce());
 });
+
+it('says so when other people\'s changes no longer arrive', async () => {
+  const { root, server } = await open('sales', line('Width', 1));
+  const run = server.run;
+  Object.defineProperty(server, 'run', { configurable: true, get: () => { throw new Error('The database is older'); } });
+  await root.project.sync('r');
+  expect(root.project.syncError).toBeNull();
+  await root.project.sync('r');
+  expect(root.project.syncError).toMatch(/database is older/);
+  Object.defineProperty(server, 'run', { configurable: true, value: run });
+  await root.project.sync('r');
+  expect(root.project.syncError).toBeNull();
+});

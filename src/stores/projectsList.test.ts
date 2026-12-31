@@ -131,6 +131,18 @@ describe('the dashboard', () => {
   });
 });
 
+it('says that the list is not up to date when refreshing keeps failing', async () => {
+  const { projects } = setup('admin', [run('a', 'saved')], {}, {
+    list: vi.fn().mockRejectedValue(new Error('The database is older')),
+  });
+  projects.hasLoaded = true;
+  await projects.load(true);
+  expect(projects.error).toBeNull();
+  await projects.load(true);
+  expect(projects.error).toMatch(/older/);
+  expect(projects.rows).toHaveLength(1);
+});
+
 describe('uploads', () => {
   it('keeps the reason when an upload fails, and forgets it when the next one works', async () => {
     const uploadVideo = vi.fn().mockRejectedValueOnce(new Error('Connection lost')).mockResolvedValueOnce({ status: 'queued' });

@@ -7,6 +7,14 @@ export const SaveStatus = observer(function SaveStatus({ className }: { classNam
   const { project } = useStores();
   const base = cn('items-center gap-1.5 text-sm', className);
 
+  if (project.syncError) {
+    return (
+      <span role="alert" title={project.syncError} className={cn(base, 'text-red-700')}>
+        <AlertCircle aria-hidden className="size-4" />
+        Not up to date
+      </span>
+    );
+  }
   if (project.isViewOnly) {
     return (
       <span className={cn(base, 'text-gray-600')}>

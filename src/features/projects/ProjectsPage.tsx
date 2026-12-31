@@ -115,7 +115,7 @@ export const ProjectsPage = observer(function ProjectsPage() {
 
         {projects.error && projects.runs.length > 0 && (
           <p role="alert" className="mt-3 text-[13px] text-[#b42318]">
-            {projects.error}
+            Not up to date. {projects.error}
           </p>
         )}
 

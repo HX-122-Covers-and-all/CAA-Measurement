@@ -84,6 +84,12 @@ export const JobsList = observer(function JobsList() {
           <DateFilterMenu name="Date started" todayLabel="Started today" value={jobs.started} onChange={jobs.setStarted} className="w-[176px]" />
         </div>
 
+        {projects.error && projects.runs.length > 0 && (
+          <p role="alert" className="mt-3 text-[13px] text-[#b42318]">
+            Not up to date. {projects.error}
+          </p>
+        )}
+
         <div className="mt-3.5 min-h-0 flex-1 overflow-auto">
           {!projects.hasLoaded ? (
             <div className="flex justify-center py-16">

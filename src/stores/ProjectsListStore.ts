@@ -9,6 +9,8 @@ import type { RootStore } from './RootStore';
 
 const API_PAGE_SIZE = 100;
 const MAX_SCALE_CHECKS = 4;
+/** Ignore a single failed refresh. */
+const SHOW_ERROR_AFTER = 2;
 
 export const LISTED_STATUSES: readonly RunStatus[] = ['created', 'queued', 'processing', 'converted', 'saved', 'failed'];
 
@@ -68,13 +70,14 @@ export class ProjectsListStore {
   created: DateFilter = ANY_DATE;
 
   private requestId = 0;
+  private failures = 0;
   private isCheckingScales = false;
 
   private readonly root: RootStore;
 
   constructor(root: RootStore) {
     this.root = root;
-    makeAutoObservable<this, 'root' | 'requestId' | 'isCheckingScales'>(
+    makeAutoObservable<this, 'root' | 'requestId' | 'failures' | 'isCheckingScales'>(
       this,
       {
         root: false,
@@ -82,6 +85,7 @@ export class ProjectsListStore {
         details: observableRef,
         created: observableRef,
         requestId: false,
+        failures: false,
         isCheckingScales: false,
       },
       { autoBind: true },
@@ -191,6 +195,7 @@ export class ProjectsListStore {
       if (requestId !== this.requestId) return;
       // A run can change status between two of the requests and be listed twice; the later status wins.
       const byId = new Map(lists.flat().map((run) => [run.run_id, run]));
+      this.failures = 0;
       runInAction(() => {
         this.runs = [...byId.values()];
         this.root.meta.apply(this.runs, readAt);
@@ -200,8 +205,9 @@ export class ProjectsListStore {
       void this.checkScales();
     } catch (error) {
       if (requestId !== this.requestId) return;
+      this.failures += 1;
       runInAction(() => {
-        if (!silent || !this.hasLoaded) this.error = errorMessage(error, 'Could not load projects.');
+        if (!silent || !this.hasLoaded || this.failures >= SHOW_ERROR_AFTER) this.error = errorMessage(error, 'Could not load projects.');
       });
     } finally {
       if (requestId === this.requestId) {
