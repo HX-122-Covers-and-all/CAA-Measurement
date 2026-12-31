@@ -11,7 +11,7 @@ import { formatDay } from '@/utils/format';
 import type { ProjectStatus } from '@/utils/projectStatus';
 import type { AssignableRole } from './AssignDialog';
 import { PersonCell } from './PersonCell';
-import { PROJECT_GRID } from './projectGrid';
+import { projectColumns } from './projectGrid';
 
 const DOT: Record<ProjectStatus, string> = {
   'needs-video': 'bg-[#b42318]',
@@ -55,10 +55,11 @@ export const ProjectListRow = observer(function ProjectListRow({ row, onAssign, 
   const { auth, projectsPath } = useStores();
   const isUrgent = row.status === 'needs-video' || row.status === 'needs-scale' || row.status === 'failed';
   const action = actionFor(row, auth.role);
+  const columns = projectColumns(auth.role);
   const assign = (role: AssignableRole) => (auth.canAssign ? () => onAssign(row, role) : undefined);
 
   return (
-    <li className={cn(PROJECT_GRID, 'group/row border-b border-[#ecedee] px-3 py-[7px] hover:bg-[#fafafa]')}>
+    <li className={cn(columns.grid, 'group/row border-b border-[#ecedee] px-3 py-[7px] hover:bg-[#fafafa]')}>
       <div className="flex min-w-0 items-center gap-3.5">
         <div className="flex h-[46px] w-[60px] shrink-0 items-center justify-center rounded-md bg-surface">
           <ProductShape path={row.shape} className="h-[42px] w-14" />
@@ -82,8 +83,12 @@ export const ProjectListRow = observer(function ProjectListRow({ row, onAssign, 
         {row.failure && <span className="pl-4 text-xs font-normal text-ink-muted">{row.failure}</span>}
       </span>
 
-      <PersonCell role="Specialist" name={auth.personName(row.meta.specialistId)} project={row.name} onAssign={assign('specialist')} />
-      <PersonCell role="Sales rep" name={auth.personName(row.meta.salesRepId)} project={row.name} onAssign={assign('sales')} />
+      {columns.showSpecialist && (
+        <PersonCell role="Specialist" name={auth.personName(row.meta.specialistId)} project={row.name} onAssign={assign('specialist')} />
+      )}
+      {columns.showSalesRep && (
+        <PersonCell role="Sales rep" name={auth.personName(row.meta.salesRepId)} project={row.name} onAssign={assign('sales')} />
+      )}
       <span className="text-[13px] whitespace-nowrap text-ink-muted">{formatDay(row.updatedAt)}</span>
 
       <div className="flex justify-end">

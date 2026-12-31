@@ -15,7 +15,7 @@ import type { Role } from '@/types/auth';
 import { cn } from '@/utils/cn';
 import { AssignDialog, type AssignableRole } from './AssignDialog';
 import { NewProjectDialog } from './NewProjectDialog';
-import { PROJECT_GRID } from './projectGrid';
+import { projectColumns } from './projectGrid';
 import { ProjectListRow } from './ProjectListRow';
 import { UploadVideoDialog } from './UploadVideoDialog';
 
@@ -48,6 +48,7 @@ export const ProjectsPage = observer(function ProjectsPage() {
     { value: 'none', label: none },
   ];
   const rows = projects.visibleRows;
+  const columns = projectColumns(auth.role);
 
   return (
     <div className="flex h-dvh flex-col bg-white text-ink">
@@ -92,7 +93,7 @@ export const ProjectsPage = observer(function ProjectsPage() {
             onChange={projects.setSearch}
           />
           <FilterMenu name="Product category" value={projects.category} options={CATEGORY_OPTIONS} onChange={projects.setCategory} className="w-[168px]" />
-          {auth.role !== 'specialist' && (
+          {columns.showSpecialist && (
             <FilterMenu
               name="Specialist"
               value={projects.specialist}
@@ -101,7 +102,7 @@ export const ProjectsPage = observer(function ProjectsPage() {
               className="w-[168px]"
             />
           )}
-          {auth.role !== 'sales' && (
+          {columns.showSalesRep && (
             <FilterMenu
               name="Sales rep"
               value={projects.salesRep}
@@ -143,11 +144,11 @@ export const ProjectsPage = observer(function ProjectsPage() {
             </EmptyState>
           ) : (
             <div className="min-w-[1016px]">
-              <div aria-hidden className={cn(PROJECT_GRID, 'sticky top-0 z-10 border-b border-rule-soft bg-white px-3 pb-2 text-xs font-semibold text-ink-muted')}>
+              <div aria-hidden className={cn(columns.grid, 'sticky top-0 z-10 border-b border-rule-soft bg-white px-3 pb-2 text-xs font-semibold text-ink-muted')}>
                 <span>Customer</span>
                 <span>Status</span>
-                <span>Specialist</span>
-                <span>Sales rep</span>
+                {columns.showSpecialist && <span>Specialist</span>}
+                {columns.showSalesRep && <span>Sales rep</span>}
                 <span>Updated</span>
               </div>
               <ul>
