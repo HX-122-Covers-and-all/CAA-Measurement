@@ -65,6 +65,12 @@ export class AuthStore {
     return this.people.find((p) => p.id === id)?.name ?? null;
   }
 
+  /** Local storage is not cleared here, so other tabs don't lose unsaved work. */
+  checkExpiry() {
+    if (!this.user || (this.api.expiresAt() ?? 0) > Date.now()) return;
+    this.user = null;
+  }
+
   clearError() {
     this.error = null;
   }

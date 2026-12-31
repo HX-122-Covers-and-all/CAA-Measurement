@@ -53,6 +53,9 @@ Categories, cover styles, assigned people and completion are kept by the backend
 read them again every few seconds. Sign-in is not in the backend yet: it is behind `services/authApi.ts`; swap the export at
 the end of that file for a version that calls it. Until then the backend cannot check who is calling.
 
+A sign-in lasts 1 week (`SESSION_WEEKS` in `services/authApi.ts`). With unsaved measurements open, the panel waits for the
+save before signing out.
+
 ## Project structure
 
 ```

@@ -20,6 +20,19 @@ describe('signing in with a test account', () => {
     expect(api.restore()).toBeNull();
   });
 
+  it('ends after a week', async () => {
+    vi.useFakeTimers({ now: new Date('2026-12-24T12:00:00Z') });
+    vi.stubEnv('VITE_ADMIN_PASSWORD', 'only-for-this-test');
+    const api = await load();
+    await api.signIn('bhavya@hexacoder.com', 'only-for-this-test');
+    vi.setSystemTime(new Date('2026-12-31T11:59:59Z'));
+    expect(api.restore()?.id).toBe('admin-1');
+    vi.setSystemTime(new Date('2026-12-31T12:00:00Z'));
+    expect(api.restore()).toBeNull();
+    expect(api.expiresAt()).toBe(Date.parse('2026-12-31T12:00:00Z'));
+    vi.useRealTimers();
+  });
+
   it('refuses wrong details and accounts without a password', async () => {
     vi.stubEnv('VITE_ADMIN_PASSWORD', 'only-for-this-test');
     vi.stubEnv('VITE_SALES_PASSWORD', '');
