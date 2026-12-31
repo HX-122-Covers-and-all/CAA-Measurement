@@ -64,7 +64,6 @@ export class UploadsStore {
         this.remove(runId);
         this.root.project.onUploadFinished(runId, status);
       });
-      await this.root.meta.recordUpload(runId);
       void this.root.projects.load(true);
     } catch (error) {
       if (isAbortError(error) || abort.signal.aborted) return;

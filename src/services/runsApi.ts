@@ -1,4 +1,6 @@
 import type {
+  AccessUpdate,
+  DetailsUpdate,
   Health,
   ListRunsParams,
   RunDetail,
@@ -8,7 +10,7 @@ import type {
   VideoResponse,
 } from '@/types/api';
 import type { ProjectFile } from '@/types/projectFile';
-import { ApiError, get, post } from './http';
+import { ApiError, get, patch, post, put } from './http';
 import { mockBackend } from './mock/mockBackend';
 
 const liveApi = {
@@ -35,6 +37,22 @@ const liveApi = {
     const json = new Blob([JSON.stringify(projectFile, null, 2)], { type: 'application/json' });
     form.append('file', json, 'metadata.json');
     return post<SaveResponse>(`/runs/${runId}/save`, form);
+  },
+
+  updateDetails(runId: string, details: DetailsUpdate): Promise<RunSummary> {
+    return patch<RunSummary>(`/runs/${runId}`, details);
+  },
+
+  assign(runId: string, people: AccessUpdate): Promise<RunSummary> {
+    return put<RunSummary>(`/runs/${runId}/access`, people);
+  },
+
+  complete(runId: string, completedBy: string | null): Promise<RunSummary> {
+    return post<RunSummary>(`/runs/${runId}/complete`, { completed_by: completedBy });
+  },
+
+  reopen(runId: string): Promise<RunSummary> {
+    return post<RunSummary>(`/runs/${runId}/reopen`, {});
   },
 
   list(params: ListRunsParams = {}, signal?: AbortSignal): Promise<RunList> {

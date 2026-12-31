@@ -1,6 +1,5 @@
 import { PROJECTS_PATH } from '@/app/routes';
 import { authApi } from '@/services/authApi';
-import { projectMetaApi } from '@/services/projectMetaApi';
 import { runsApi, type RunsApi } from '@/services/runsApi';
 import { AuthStore } from './AuthStore';
 import { CalibrationStore } from './CalibrationStore';
@@ -34,6 +33,7 @@ export class RootStore {
 
   constructor({ api = runsApi, projectsPath = PROJECTS_PATH, isTestData = false }: RootStoreOptions = {}) {
     this.api = api;
+    this.meta = new ProjectMetaStore(api);
     this.projectsPath = projectsPath;
     this.isTestData = isTestData;
   }
@@ -41,7 +41,7 @@ export class RootStore {
   readonly ui = new UIStore();
   readonly history = new HistoryStore();
   readonly auth = new AuthStore(authApi);
-  readonly meta = new ProjectMetaStore(projectMetaApi);
+  readonly meta: ProjectMetaStore;
   readonly uploads = new UploadsStore(this);
   readonly projects = new ProjectsListStore(this);
   readonly jobs = new JobsStore(this);

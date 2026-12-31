@@ -11,6 +11,27 @@ export interface RunSummary {
   created_at: string;
   converted_at: string | null;
   saved_at: string | null;
+  queued_at?: string | null;
+  category?: string | null;
+  style?: string | null;
+  specialist_id?: string | null;
+  sales_rep_id?: string | null;
+  scale_set?: boolean | null;
+  completed_at?: string | null;
+  /** Only in the mock backend. */
+  uploads?: string[];
+}
+
+export interface DetailsUpdate {
+  category: string | null;
+  style: string | null;
+}
+
+/** Null removes the person. */
+export interface AccessUpdate {
+  specialist_id?: string | null;
+  sales_rep_id?: string | null;
+  assigned_by: string | null;
 }
 
 export interface RunDetail extends RunSummary {

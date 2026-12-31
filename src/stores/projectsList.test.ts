@@ -17,7 +17,6 @@ const run = (id: string, status: RunStatus, created_at = '2026-12-01T10:00:00Z')
   saved_at: status === 'saved' ? '2026-12-02T10:00:00Z' : null,
 });
 const meta = (patch: Partial<ProjectMeta>): ProjectMeta => ({ ...EMPTY_META, ...patch });
-const scale = { savedAt: '2026-12-02T10:00:00.000+00:00', isSet: true };
 
 function fakeApi(runs: RunSummary[], extra: Partial<RunsApi> = {}): RunsApi {
   return {
@@ -42,11 +41,10 @@ function setup(role: Role, runs: RunSummary[], metas: Record<string, ProjectMeta
 
 describe('project status', () => {
   it('tells a saved project with a scale from one without, and admits when it does not know', () => {
-    expect(projectState(run('a', 'saved'), meta({ scale })).status).toBe('ready');
-    expect(projectState(run('a', 'saved'), meta({ scale: { ...scale, isSet: false } })).status).toBe('needs-scale');
+    expect(projectState(run('a', 'saved'), meta({ isScaleSet: true })).status).toBe('ready');
+    expect(projectState(run('a', 'saved'), meta({ isScaleSet: false })).status).toBe('needs-scale');
     expect(projectState(run('a', 'saved'), EMPTY_META).status).toBe('checking');
-    // Saved again since, maybe from another computer.
-    expect(projectState(run('a', 'saved'), meta({ scale: { savedAt: '2026-12-01T00:00:00Z', isSet: true } })).status).toBe('checking');
+    expect(projectState(run('a', 'saved'), meta({ isScaleSet: true, completedAt: '2026-12-03T00:00:00Z' })).label).toBe('Completed');
   });
 
   it('covers the other states', () => {
@@ -60,8 +58,8 @@ describe('project status', () => {
 describe('the dashboard', () => {
   const runs = [run('old', 'saved', '2026-11-01T10:00:00Z'), run('new', 'saved', '2026-12-05T10:00:00Z'), run('bad', 'failed'), run('empty', 'created')];
   const metas = {
-    old: meta({ scale, category: 'table', style: 'Round Table', specialistId: 'specialist-1', salesRepId: 'sales-1' }),
-    new: meta({ scale, category: 'grill', style: 'Kettle Grill', salesRepId: 'sales-1' }),
+    old: meta({ isScaleSet: true, category: 'table', style: 'Round Table', specialistId: 'specialist-1', salesRepId: 'sales-1' }),
+    new: meta({ isScaleSet: true, category: 'grill', style: 'Kettle Grill', salesRepId: 'sales-1' }),
   };
 
   it('puts blocked work first, then the newest, and hides unused empty runs', () => {
@@ -109,19 +107,32 @@ describe('the dashboard', () => {
     expect(root.projects.runs).toHaveLength(230);
   });
 
-  it('finds out whether saved runs have a scale', async () => {
-    const saved = { measurementData: { calibration: { calA: [0, 0, 0], calB: [0, 1, 0], calLength: 80, calUnit: 'in' } } };
-    const root = setup('admin', [run('x', 'saved')], {}, {
-      get: async () => ({ ...run('x', 'saved'), json_url: 'saved.json' }) as RunDetail,
-      fetchProjectFile: async () => saved,
-    });
+  it('finds out whether runs saved earlier have a scale', async () => {
+    const root = setup('admin', [run('x', 'saved')], {}, { get: async () => ({ ...run('x', 'saved'), scale_set: true }) as RunDetail });
     await root.projects.load();
     await vi.waitFor(() => expect(root.projects.rows[0].status).toBe('ready'));
+  });
+
+  it('shows what the backend says about people and completion', async () => {
+    const saved = { ...run('x', 'saved'), scale_set: true, specialist_id: 'specialist-1', sales_rep_id: 'sales-1' };
+    const root = setup('specialist', [{ ...saved, completed_at: '2026-12-03T00:00:00Z' }, { ...saved, run_id: 'y' }], {});
+    await root.projects.load();
+    expect(Object.fromEntries(root.projects.rows.map((r) => [r.runId, r.status]))).toEqual({ x: 'completed', y: 'ready' });
+    expect([root.projects.count('completed'), root.projects.count('unassigned')]).toEqual([1, 0]);
+  });
+
+  it('is not undone by an answer from before a change', async () => {
+    const before = run('x', 'converted');
+    const root = setup('admin', [before], {}, { assign: async () => ({ ...before, specialist_id: 'specialist-1' }) });
+    const readAt = root.meta.startRead();
+    await root.meta.assign('x', { specialistId: 'specialist-1' }, 'admin-1');
+    root.meta.apply([before], readAt);
+    expect(root.meta.get('x').specialistId).toBe('specialist-1');
   });
 });
 
 describe('uploads', () => {
-  it('keeps the reason when an upload fails, and records one that works', async () => {
+  it('keeps the reason when an upload fails, and forgets it when the next one works', async () => {
     const uploadVideo = vi.fn().mockRejectedValueOnce(new Error('Connection lost')).mockResolvedValueOnce({ status: 'queued' });
     const root = setup('admin', [run('up', 'failed')], {}, { uploadVideo });
     await root.uploads.start('up', {} as File);
@@ -129,7 +140,6 @@ describe('uploads', () => {
     expect(root.uploads.isUploading('up')).toBe(false);
     await root.uploads.start('up', {} as File);
     expect(root.uploads.error('up')).toBeNull();
-    expect(root.meta.get('up').uploads).toHaveLength(1);
   });
 });
 

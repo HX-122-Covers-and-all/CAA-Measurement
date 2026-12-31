@@ -48,9 +48,9 @@ needs the same variables at build time, or nobody can sign in to it.
    - **Set Calibration** — click points A and B, then pick a reference object with a known height or enter a distance.
    - **Measure** — add measurements, choose straight-line or ΔX/ΔY/ΔZ, export CSV, and save.
 
-Sign-in, people, categories, cover styles and upload times are not in the runs API. They are kept in the browser behind
-`services/authApi.ts` and `services/projectMetaApi.ts`; swap the export at the end of each file for a version that calls
-the backend. Until then they are only visible in the browser where they were entered.
+Categories, cover styles, assigned people and completion are kept by the backend, so everybody sees the same.
+Sign-in is not in the backend yet: it is behind `services/authApi.ts`; swap the export at
+the end of that file for a version that calls it. Until then the backend cannot check who is calling.
 
 ## Project structure
 

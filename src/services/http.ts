@@ -70,6 +70,14 @@ export async function get<T>(path: string, options: RequestOptions = {}): Promis
   return response.data;
 }
 
+export async function patch<T>(path: string, body: unknown): Promise<T> {
+  return (await client.patch<T>(path, body)).data;
+}
+
+export async function put<T>(path: string, body: unknown): Promise<T> {
+  return (await client.put<T>(path, body)).data;
+}
+
 export async function post<T>(path: string, body: unknown, options: RequestOptions = {}): Promise<T> {
   const { onUploadProgress } = options;
   const response = await client.post<T>(path, body, {

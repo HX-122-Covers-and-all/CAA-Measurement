@@ -1,9 +1,8 @@
 import { CanceledError } from 'axios';
-import type { Health, ListRunsParams, RunDetail, RunList, SaveResponse, VideoResponse } from '@/types/api';
+import type { AccessUpdate, DetailsUpdate, Health, ListRunsParams, RunDetail, RunList, RunSummary, SaveResponse, VideoResponse } from '@/types/api';
 import type { ProjectFile } from '@/types/projectFile';
 import { readJson, writeText } from '../browserStorage';
 import { ApiError } from '../http';
-import { MOCK_META_KEY } from './mockProjectMetaApi';
 import { seedRuns, type MockRun } from './mockSeed';
 
 /**
@@ -48,7 +47,6 @@ function change(run: MockRun, patch: Partial<MockRun>) {
 /** Goes back to mockProjects.json (call `resetMockData()` from the browser console). */
 function resetMockData() {
   writeText(STORAGE_KEY, null);
-  writeText(MOCK_META_KEY, null);
   window.location.reload();
 }
 if (import.meta.env.MODE === 'mock') Object.assign(globalThis, { resetMockData });
@@ -84,6 +82,14 @@ function advance(run: MockRun) {
   }
 }
 
+const dimensions = (file: ProjectFile | null) =>
+  JSON.stringify([file?.measurementData.calibration, file?.measurementData.measurements]);
+
+const hasScale = (file: ProjectFile) => {
+  const { calA, calB, calLength } = file.measurementData.calibration;
+  return !!(calA && calB && calLength);
+};
+
 function toDetail(run: MockRun): RunDetail {
   advance(run);
   const isUploaded = run.processing_started_at !== null && (run.status === 'queued' || run.status === 'processing');
@@ -96,6 +102,13 @@ function toDetail(run: MockRun): RunDetail {
     created_at: run.created_at,
     converted_at: run.converted_at,
     saved_at: run.saved_at,
+    category: run.category,
+    style: run.style,
+    specialist_id: run.specialist_id,
+    sales_rep_id: run.sales_rep_id,
+    scale_set: run.metadata ? hasScale(run.metadata) : null,
+    completed_at: run.completed_at,
+    uploads: run.uploads,
     error: run.status === 'failed' ? (run.error ?? 'The video could not be turned into a 3D model.') : null,
     error_code: run.status === 'failed' ? 'mock_failure' : null,
     stage: isUploaded ? STAGES[Math.min(Math.floor(fraction * STAGES.length), STAGES.length - 1)] : run.stage,
@@ -131,6 +144,12 @@ export const mockBackend = {
       stage: null,
       progress: null,
       error: null,
+      category: null,
+      style: null,
+      specialist_id: null,
+      sales_rep_id: null,
+      completed_at: null,
+      uploads: [],
     };
     loadedRuns = [run, ...allRuns()];
     change(run, run);
@@ -149,7 +168,15 @@ export const mockBackend = {
       await delay(UPLOAD_MS / steps, options.signal);
       options.onUploadProgress(Math.round((i / steps) * 100));
     }
-    change(run, { status: 'queued', processing_started_at: Date.now(), has_video: true, stage: null, progress: null, error: null });
+    change(run, {
+      status: 'queued',
+      processing_started_at: Date.now(),
+      has_video: true,
+      stage: null,
+      progress: null,
+      error: null,
+      uploads: [...(run.uploads ?? []), new Date().toISOString()],
+    });
     return { run_id: runId, status: 'queued', duration_seconds: 42 };
   },
 
@@ -157,8 +184,39 @@ export const mockBackend = {
     await delay(150);
     const run = find(runId);
     const saved_at = new Date().toISOString();
-    change(run, { metadata: projectFile, status: 'saved', saved_at });
+    const isSame = dimensions(run.metadata) === dimensions(projectFile);
+    change(run, { metadata: projectFile, status: 'saved', saved_at, completed_at: isSame ? run.completed_at : null });
     return { run_id: runId, status: 'saved', saved_at };
+  },
+
+  async updateDetails(runId: string, details: DetailsUpdate): Promise<RunSummary> {
+    const run = find(runId);
+    change(run, details);
+    return toDetail(run);
+  },
+
+  async assign(runId: string, { specialist_id, sales_rep_id }: AccessUpdate): Promise<RunSummary> {
+    const run = find(runId);
+    change(run, {
+      ...(specialist_id === undefined ? {} : { specialist_id }),
+      ...(sales_rep_id === undefined ? {} : { sales_rep_id }),
+    });
+    return toDetail(run);
+  },
+
+  async complete(runId: string, _completedBy: string | null): Promise<RunSummary> {
+    const run = find(runId);
+    if (!run.metadata || !hasScale(run.metadata) || run.metadata.measurementData.measurements.length === 0) {
+      throw new ApiError(409, 'Add at least one measurement before marking the project as complete');
+    }
+    change(run, { completed_at: new Date().toISOString() });
+    return toDetail(run);
+  },
+
+  async reopen(runId: string): Promise<RunSummary> {
+    const run = find(runId);
+    change(run, { completed_at: null });
+    return toDetail(run);
   },
 
   async list(params: ListRunsParams = {}, signal?: AbortSignal): Promise<RunList> {

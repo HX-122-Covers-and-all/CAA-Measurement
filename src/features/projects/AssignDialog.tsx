@@ -4,6 +4,7 @@ import { PageDialog } from '@/components/ui/PageDialog';
 import { pageButton } from '@/components/ui/pageStyles';
 import { categoryLabel } from '@/config/products';
 import { useStores } from '@/hooks/useStores';
+import { errorMessage } from '@/services/http';
 import type { ProjectRow } from '@/stores/ProjectsListStore';
 import type { Role } from '@/types/auth';
 import { PersonSelect, type PersonOption } from './PersonSelect';
@@ -22,6 +23,8 @@ export const AssignDialog = observer(function AssignDialog({ row, role, onClose 
   const { auth, meta } = useStores();
   const isSales = role === 'sales';
   const [personId, setPersonId] = useState((isSales ? row.meta.salesRepId : row.meta.specialistId) ?? '');
+  const [error, setError] = useState<string | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
   const { projects } = useStores();
   const projectsOf = (id: string) => projects.rows.filter((r) => (isSales ? r.meta.salesRepId : r.meta.specialistId) === id).length;
   const people: PersonOption[] = [
@@ -31,8 +34,15 @@ export const AssignDialog = observer(function AssignDialog({ row, role, onClose 
 
   const save = async () => {
     const id = personId || null;
-    await meta.update(row.runId, isSales ? { salesRepId: id } : { specialistId: id });
-    onClose();
+    setError(null);
+    setIsSaving(true);
+    try {
+      await meta.assign(row.runId, isSales ? { salesRepId: id } : { specialistId: id }, auth.user?.id ?? null);
+      onClose();
+    } catch (cause) {
+      setError(errorMessage(cause, 'Could not save the assignment.'));
+      setIsSaving(false);
+    }
   };
 
   return (
@@ -49,13 +59,18 @@ export const AssignDialog = observer(function AssignDialog({ row, role, onClose 
           <button type="button" onClick={onClose} className={pageButton('plain')}>
             Cancel
           </button>
-          <button type="submit" className={pageButton('fill')}>
+          <button type="submit" disabled={isSaving} className={pageButton('fill')}>
             Save assignment
           </button>
         </>
       }
     >
       <PersonSelect label={isSales ? 'Assign Sales Rep' : 'Assign Measurement Specialist'} value={personId} options={people} onChange={setPersonId} />
+      {error && (
+        <p role="alert" className="text-[13px] text-[#b42318]">
+          {error}
+        </p>
+      )}
     </PageDialog>
   );
 });

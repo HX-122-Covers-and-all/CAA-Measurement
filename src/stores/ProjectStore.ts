@@ -348,11 +348,7 @@ export class ProjectStore {
         this.savedAt = response.saved_at;
         this.savedSnapshot = snapshot;
       });
-      if (!this.root.isTestData) {
-        const { calA, calB, calLength } = file.measurementData.calibration;
-        const isSet = !!(calA && calB && calLength);
-        await this.root.meta.update(runId, { scale: { savedAt: response.saved_at, isSet } });
-      }
+      if (!this.root.isTestData) await this.root.meta.load(runId);
     } catch (error) {
       runInAction(() => {
         this.saveError = errorMessage(error, 'Could not save the project.');

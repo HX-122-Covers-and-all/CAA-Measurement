@@ -4,7 +4,6 @@ import { errorMessage } from '@/services/http';
 import type { RunDetail, RunStatus, RunSummary } from '@/types/api';
 import type { ProductCategory, ProjectMeta } from '@/types/projectMeta';
 import { ANY_DATE, matchesDate, type DateFilter } from '@/utils/dateFilter';
-import { parseProjectFile } from '@/utils/projectFile';
 import { isFromForm, projectState, type ProjectStatus } from '@/utils/projectStatus';
 import type { RootStore } from './RootStore';
 
@@ -95,7 +94,7 @@ export class ProjectsListStore {
     return this.runs
       .filter((run) => {
         // Runs made before the video was part of the form and never used: hidden, as they always were.
-        if (run.status === 'created' && !isFromForm(run) && !meta.has(run.run_id)) return false;
+        if (run.status === 'created' && !isFromForm(run) && !meta.get(run.run_id).category) return false;
         return auth.canSeeProject(meta.get(run.run_id));
       })
       .map((run) => {
@@ -179,9 +178,10 @@ export class ProjectsListStore {
     this.created = ANY_DATE;
   }
 
-  /** `silent` refreshes in the background: a failure keeps the rows already on screen. */
+  /** `silent` keeps the current rows if loading fails. */
   async load(silent = false) {
     const requestId = ++this.requestId;
+    const readAt = this.root.meta.startRead();
     if (!silent) {
       this.isLoading = true;
       this.error = null;
@@ -193,6 +193,7 @@ export class ProjectsListStore {
       const byId = new Map(lists.flat().map((run) => [run.run_id, run]));
       runInAction(() => {
         this.runs = [...byId.values()];
+        this.root.meta.apply(this.runs, readAt);
         this.error = null;
       });
       void this.loadProgress();
@@ -246,24 +247,16 @@ export class ProjectsListStore {
     await Promise.all(needed.map((run) => this.loadDetail(run.run_id)));
   }
 
-  /** Reads the saved file of each run whose scale is not known yet, a few at a time, and remembers the answer. */
+  /** Older projects: loading one makes the backend fill in its scale. */
   private async checkScales() {
     if (this.isCheckingScales) return;
     this.isCheckingScales = true;
-    const { api, meta } = this.root;
     const waiting = this.rows
       .filter((row) => row.status === 'checking')
       .map((row) => row.runId);
     const worker = async () => {
       for (let runId = waiting.shift(); runId; runId = waiting.shift()) {
-        try {
-          const run = await api.get(runId);
-          const saved = run.json_url ? parseProjectFile(await api.fetchProjectFile(run.json_url)) : null;
-          const c = saved?.data.calibration;
-          await meta.update(runId, { scale: { savedAt: run.saved_at, isSet: !!(c?.calA && c.calB && c.calLength) } });
-        } catch {
-          /* Stays "checking"; the next load tries again. */
-        }
+        await this.root.meta.load(runId);
       }
     };
     try {

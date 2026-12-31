@@ -1,4 +1,5 @@
 import { observer } from 'mobx-react-lite';
+import { useEffect } from 'react';
 import { useParams } from 'react-router';
 import { Spinner } from '@/components/ui/Spinner';
 import { AccessGate } from '@/features/auth/AccessGate';
@@ -10,6 +11,10 @@ export const ProjectWorkspacePage = observer(function ProjectWorkspacePage() {
   const { runId } = useParams<{ runId: string }>();
   const { auth, meta } = useStores();
 
+  useEffect(() => {
+    if (runId) void meta.load(runId);
+  }, [runId, meta]);
+
   if (!auth.canMeasure) {
     return (
       <AccessGate
@@ -18,7 +23,9 @@ export const ProjectWorkspacePage = observer(function ProjectWorkspacePage() {
       />
     );
   }
-  if (!meta.hasLoaded) {
+  if (runId && !meta.has(runId)) {
+    const error = meta.loadErrors[runId];
+    if (error) return <AccessGate title="Couldn’t open this project" text={error} />;
     return (
       <div className="flex h-full items-center justify-center">
         <Spinner label="Opening project" />

@@ -78,7 +78,7 @@ export class NewProjectFormStore {
 
   async submit() {
     const { category, style, video } = this;
-    if (!this.canSubmit || !video) return;
+    if (!this.canSubmit || !video || !category) return;
     const { api, auth, meta, uploads, projects } = this.root;
     this.isSubmitting = true;
     this.submitError = null;
@@ -93,7 +93,8 @@ export class NewProjectFormStore {
       }
       const run = await api.create(this.trimmedName);
       const { user } = auth;
-      await meta.update(run.run_id, { category, style, salesRepId: user?.role === 'sales' ? user.id : null });
+      await meta.setDetails(run.run_id, category, style);
+      if (user?.role === 'sales') await meta.assign(run.run_id, { salesRepId: user.id }, user.id);
       void uploads.start(run.run_id, video);
       runInAction(() => {
         this.isSubmitting = false;

@@ -8,7 +8,6 @@ export type ProjectStatus =
   | 'checking'
   | 'ready'
   | 'failed'
-  /** Not reachable yet: projects cannot be marked as complete. */
   | 'completed';
 
 export interface ProjectState {
@@ -22,11 +21,7 @@ export function isFromForm(run: RunSummary): boolean {
 
 /** Whether the run's latest save has a scale; null while that is not known. */
 export function hasScale(run: RunSummary, meta: ProjectMeta): boolean | null {
-  if (run.status !== 'saved') return false;
-  if (!meta.scale) return null;
-  // The API may write the same moment in more than one way.
-  const isLatest = Date.parse(meta.scale.savedAt ?? '') === Date.parse(run.saved_at ?? '');
-  return isLatest ? meta.scale.isSet : null;
+  return run.status === 'saved' ? meta.isScaleSet : false;
 }
 
 /** What the dashboard says about a run. `uploadPercent` is set while its video uploads from this tab. */
@@ -54,6 +49,7 @@ export function projectState(
       return { status: 'processing', label: percent ? `Building 3D model, ${Math.round(percent)}%` : 'Building 3D model' };
     }
     default: {
+      if (run.status === 'saved' && meta.completedAt) return { status: 'completed', label: 'Completed' };
       const scaled = hasScale(run, meta);
       if (scaled === null) return { status: 'checking', label: 'Checking calibration…' };
       return scaled

@@ -1,6 +1,5 @@
-import type { RunStatus } from '@/types/api';
+import type { RunStatus, RunSummary } from '@/types/api';
 import type { ProjectFile, SavedMeasurementData } from '@/types/projectFile';
-import type { ProjectMeta } from '@/types/projectMeta';
 import data from './mockProjects.json';
 
 /**
@@ -9,8 +8,12 @@ import data from './mockProjects.json';
  */
 
 /** One entry of mockProjects.json. */
-interface MockProject extends Pick<ProjectMeta, 'category' | 'style' | 'specialistId' | 'salesRepId'> {
+interface MockProject {
   id: string;
+  category: string | null;
+  style: string | null;
+  specialistId: string | null;
+  salesRepId: string | null;
   customer: string;
   status: RunStatus;
   /** Folder in /public/test-data with the model and video to use. */
@@ -27,7 +30,8 @@ interface MockProject extends Pick<ProjectMeta, 'category' | 'style' | 'speciali
   measurementData?: SavedMeasurementData;
 }
 
-export interface MockRun {
+export interface MockRun
+  extends Pick<RunSummary, 'category' | 'style' | 'specialist_id' | 'sales_rep_id' | 'completed_at' | 'uploads'> {
   run_id: string;
   project_name: string;
   status: RunStatus;
@@ -47,7 +51,6 @@ export interface MockRun {
 /** Read on demand, so that release builds leave the JSON out. */
 const projects = () => data.projects as unknown as readonly MockProject[];
 
-/** Shared by runs and details: a save's time has to be the same in both. */
 let loadedAt: number | null = null;
 
 function ago(hours: number): string {
@@ -75,26 +78,12 @@ export function seedRuns(): MockRun[] {
       stage: p.stage ?? null,
       progress: p.progress ?? null,
       error: p.error ?? null,
+      category: p.category,
+      style: p.style,
+      specialist_id: p.specialistId,
+      sales_rep_id: p.salesRepId,
+      completed_at: null,
+      uploads: p.uploadsHoursAgo.map(ago),
     };
   });
-}
-
-export function seedMeta(): Record<string, ProjectMeta> {
-  return Object.fromEntries(
-    projects().map((p) => {
-      const calibration = p.measurementData?.calibration;
-      const isSet = !!(calibration?.calA && calibration.calB && calibration.calLength);
-      return [
-        p.id,
-        {
-          category: p.category,
-          style: p.style,
-          specialistId: p.specialistId,
-          salesRepId: p.salesRepId,
-          uploads: p.uploadsHoursAgo.map(ago),
-          scale: p.savedHoursAgo === undefined ? null : { savedAt: ago(p.savedHoursAgo), isSet },
-        },
-      ];
-    }),
-  );
 }
