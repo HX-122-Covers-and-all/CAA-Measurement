@@ -7,24 +7,28 @@ import { TestDataLayout } from './TestDataLayout';
 // The workspace pulls in three.js; load it only when a project is opened.
 const lazyWorkspace = async () => ({ Component: (await import('@/features/workspace/WorkspacePage')).WorkspacePage });
 
-export const router = createBrowserRouter([
-  {
-    element: <AppLayout />,
-    children: [
-      { path: PROJECTS_PATH, element: <ProjectsPage /> },
-      { path: `${PROJECTS_PATH}/:runId`, lazy: lazyWorkspace },
-      {
-        element: <TestDataLayout />,
-        children: [
-          { path: TEST_UPLOAD_PATH, element: <ProjectsPage /> },
-          {
-            path: TEST_UPLOAD_NEW_PATH,
-            lazy: async () => ({ Component: (await import('@/features/testUpload/TestUploadPage')).TestUploadPage }),
-          },
-          { path: `${TEST_UPLOAD_PATH}/:runId`, lazy: lazyWorkspace },
-        ],
-      },
-      { path: '*', element: <Navigate to={PROJECTS_PATH} replace /> },
-    ],
-  },
-]);
+export const router = createBrowserRouter(
+  [
+    {
+      element: <AppLayout />,
+      children: [
+        { path: PROJECTS_PATH, element: <ProjectsPage /> },
+        { path: `${PROJECTS_PATH}/:runId`, lazy: lazyWorkspace },
+        {
+          element: <TestDataLayout />,
+          children: [
+            { path: TEST_UPLOAD_PATH, element: <ProjectsPage /> },
+            {
+              path: TEST_UPLOAD_NEW_PATH,
+              lazy: async () => ({ Component: (await import('@/features/testUpload/TestUploadPage')).TestUploadPage }),
+            },
+            { path: `${TEST_UPLOAD_PATH}/:runId`, lazy: lazyWorkspace },
+          ],
+        },
+        { path: '*', element: <Navigate to={PROJECTS_PATH} replace /> },
+      ],
+    },
+  ],
+  // "/", or "/pipeline" when built with --base=/pipeline/. Without the final slash, or "/pipeline" itself is not found.
+  { basename: import.meta.env.BASE_URL.replace(/\/$/, '') || '/' },
+);

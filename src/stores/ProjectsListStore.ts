@@ -1,27 +1,15 @@
 import { makeAutoObservable, observableShallow, runInAction } from 'mobx';
 import { errorMessage } from '@/services/http';
-import type { RunStatus, RunSummary } from '@/types/api';
+import type { RunSummary } from '@/types/api';
+import { pollDelay } from '@/utils/polling';
 import type { RootStore } from './RootStore';
 
 const PAGE_SIZE = 20;
-const API_PAGE_SIZE = 100;
 const SEARCH_DEBOUNCE_MS = 300;
-export const LISTED_STATUSES: readonly RunStatus[] = [
-  'created',
-  'queued',
-  'processing',
-  'converted',
-  'saved',
-  'failed',
-];
-
-/** Statuses fetched for name checks but never shown in the Projects list. */
-const HIDDEN_STATUSES: readonly RunStatus[] = ['created'];
-
-export const STATUS_FILTERS = ['all', 'saved', 'converted', 'failed'] as const;
+const STATUS_FILTERS = ['all', 'saved', 'converted', 'failed'] as const;
 export type StatusFilter = (typeof STATUS_FILTERS)[number];
 
-/** The Projects page: a searchable, globally sorted list of saved and active runs. */
+/** The Projects page: a searchable list of all projects, newest first. */
 export class ProjectsListStore {
   items: RunSummary[] = [];
   total = 0;
@@ -31,6 +19,8 @@ export class ProjectsListStore {
   isLoading = false;
   hasLoaded = false;
   error: string | null = null;
+  /** Why a project could not be deleted. */
+  deleteError: string | null = null;
 
   private requestId = 0;
   private searchTimer: ReturnType<typeof setTimeout> | undefined;
@@ -58,8 +48,15 @@ export class ProjectsListStore {
     return this.page + 1 < this.pageCount && !this.isLoading;
   }
 
-  get hasActiveRuns(): boolean {
-    return this.items.some((item) => item.status === 'queued' || item.status === 'processing');
+  /** How often the shown rows need a refresh, or null when none will change by itself. */
+  get refreshDelay(): number | null {
+    const delays = this.items.map((item) => pollDelay(item.status)).filter((delay) => delay !== null);
+    return delays.length > 0 ? Math.min(...delays) : null;
+  }
+
+  /** While saves stay in the browser, the server never has a project with status "saved". */
+  get statusFilters(): readonly StatusFilter[] {
+    return this.root.api.savesInBrowser ? STATUS_FILTERS.filter((status) => status !== 'saved') : STATUS_FILTERS;
   }
 
   get isEmpty(): boolean {
@@ -93,44 +90,22 @@ export class ProjectsListStore {
     if (!silent) this.error = null;
 
     try {
-      const requiredCount = (page + 1) * PAGE_SIZE;
-      const offsets = Array.from(
-        { length: Math.ceil(requiredCount / API_PAGE_SIZE) },
-        (_, index) => index * API_PAGE_SIZE,
-      );
-      const statuses = (this.status === 'all' ? LISTED_STATUSES : [this.status]).filter(
-        (status) => !HIDDEN_STATUSES.includes(status),
-      );
-      const results = await Promise.all(
-        statuses.map(async (status) => {
-          const pages = await Promise.all(
-            offsets.map((offset) =>
-              this.root.api.list({
-                status,
-                project_name: this.search.trim() || undefined,
-                limit: Math.min(API_PAGE_SIZE, requiredCount - offset),
-                offset,
-              }),
-            ),
-          );
-          if (pages.some((result) => !Array.isArray(result?.items))) {
-            throw new Error('Unexpected response from the runs API.');
-          }
-          return {
-            total: pages[0]?.total ?? 0,
-            items: pages.flatMap((result) => result.items),
-          };
-        }),
-      );
+      const result = await this.root.api.list({
+        status: this.status === 'all' ? undefined : this.status,
+        project_name: this.search.trim() || undefined,
+        limit: PAGE_SIZE,
+        offset: page * PAGE_SIZE,
+      });
       if (requestId !== this.requestId) return;
+      if (!Array.isArray(result?.items)) throw new Error('Unexpected response from the server.');
+      if (result.items.length === 0 && page > 0) {
+        // The last project of this page is gone.
+        await this.load(Math.max(0, Math.ceil(result.total / PAGE_SIZE) - 1), silent);
+        return;
+      }
       runInAction(() => {
-        const allItems = results.flatMap((result) => result.items);
-        allItems.sort((a, b) => {
-          const timeDifference = Date.parse(b.created_at) - Date.parse(a.created_at);
-          return timeDifference || a.run_id.localeCompare(b.run_id);
-        });
-        this.items = allItems.slice(page * PAGE_SIZE, requiredCount);
-        this.total = results.reduce((sum, result) => sum + result.total, 0);
+        this.items = result.items;
+        this.total = result.total;
       });
     } catch (error) {
       if (requestId !== this.requestId) return;
@@ -145,5 +120,17 @@ export class ProjectsListStore {
         });
       }
     }
+  }
+
+  async remove(run: RunSummary) {
+    this.deleteError = null;
+    try {
+      await this.root.api.remove(run.run_id);
+    } catch (error) {
+      runInAction(() => {
+        this.deleteError = `Could not delete "${run.project_name}": ${errorMessage(error, 'please try again.')}`;
+      });
+    }
+    await this.load(undefined, true);
   }
 }

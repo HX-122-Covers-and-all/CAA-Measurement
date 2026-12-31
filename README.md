@@ -19,14 +19,19 @@ npm run dev
 
 ## How it works
 
-1. **Projects** (`/projects`) lists saved projects and active video processing runs. **New project**
-   asks for a name; upload its video from the workspace.
+1. **Projects** (`/projects`) lists all projects with their status. **New project** asks for a name and
+   a video, and starts the upload.
 2. **Workspace** (`/projects/:runId`) walks through three steps:
-   - **Upload** — upload an MP4, MOV, AVI, WMV, MPG or MPEG video (up to 300 MB). The workspace shows
-     upload progress, then the backend's processing stage and percentage while it creates the 3D model.
-     Processing can take several minutes; progress resumes when the project is reopened.
+   - **Upload** — an MP4, MOV, AVI, WMV or MPG video (up to 10 GB) goes straight to S3 in parts. An
+     interrupted upload continues after choosing the same file again. Then the workspace shows the
+     processing stage until the 3D model is ready. Uploading and processing can be cancelled.
    - **Calibration** — click points A and B and enter their real vertical distance.
    - **Measure** — add measurements, choose straight-line or ΔX/ΔY/ΔZ, export CSV, and save.
+     The backend cannot store measurements yet, so they are **saved in this browser only**
+     (`services/browserSaves.ts`).
+
+The backend is `itwin-backend`. Its `CORS_ORIGINS` and the CORS rule of the S3 bucket must both allow
+the address of this app, for example `http://localhost:5173`.
 
 ## Project structure
 

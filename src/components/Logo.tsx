@@ -1,5 +1,5 @@
 export function LogoMark() {
-  return <img src="/favicon.ico?v=2" alt="" className="size-7 shrink-0 object-contain" />;
+  return <img src={`${import.meta.env.BASE_URL}favicon.ico?v=2`} alt="" className="size-7 shrink-0 object-contain" />;
 }
 
 export function Logo() {

@@ -1,21 +1,26 @@
 import { observer } from 'mobx-react-lite';
-import { Box, FolderOpen, Plus, RotateCw } from 'lucide-react';
+import { Box, FolderOpen, Plus, RotateCw, Trash2 } from 'lucide-react';
 import { Link } from 'react-router';
 import { StateCard } from '@/components/StateCard';
-import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { buttonClasses } from '@/components/ui/buttonStyles';
+import { IconButton } from '@/components/ui/IconButton';
 import { Spinner } from '@/components/ui/Spinner';
 import { useStores } from '@/hooks/useStores';
-import { capitalize, formatDateTime } from '@/utils/format';
+import { isProcessingStatus, type RunSummary } from '@/types/api';
+import { formatDateTime } from '@/utils/format';
 import { projectPath } from '@/app/routes';
-import { STATUS_TONE } from './projectStatus';
+import { StatusBadge } from './StatusBadge';
 
 const COLUMN = 'px-5 py-3 text-left text-xs font-medium text-gray-600';
 const CELL = 'px-5 py-3.5 text-sm whitespace-nowrap text-gray-700';
 
-export const ProjectsTable = observer(function ProjectsTable() {
-  const { projects, newProject, project, projectsPath, isTestData } = useStores();
+interface ProjectsTableProps {
+  onDelete: (run: RunSummary) => void;
+}
+
+export const ProjectsTable = observer(function ProjectsTable({ onDelete }: ProjectsTableProps) {
+  const { projects, newProject, uploads, projectsPath, isTestData } = useStores();
 
   if (projects.error) {
     return (
@@ -82,15 +87,26 @@ export const ProjectsTable = observer(function ProjectsTable() {
                   </Link>
                 </td>
                 <td className={CELL}>
-                  <Badge tone={project.uploadingRunIds.has(run.run_id) ? 'blue' : (STATUS_TONE[run.status] ?? 'gray')}>{project.uploadingRunIds.has(run.run_id) ? 'Uploading video' : capitalize(run.status)}</Badge>
+                  <StatusBadge run={run} isSending={uploads.isSending(run.run_id)} />
                 </td>
                 <td className={CELL}>{formatDateTime(run.saved_at)}</td>
                 <td className={`${CELL} text-gray-600`}>{formatDateTime(run.created_at)}</td>
                 <td className={`${CELL} text-right`}>
-                  <Link to={projectPath(run.run_id, projectsPath)} className={buttonClasses('secondary', 'sm')}>
-                    <FolderOpen aria-hidden className="size-4" />
-                    Open
-                  </Link>
+                  <div className="flex items-center justify-end gap-1">
+                    <Link to={projectPath(run.run_id, projectsPath)} className={buttonClasses('secondary', 'sm')}>
+                      <FolderOpen aria-hidden className="size-4" />
+                      Open
+                    </Link>
+                    {!isTestData && (
+                      <IconButton
+                        icon={Trash2}
+                        label={isActive(run) ? 'Cancel the video before deleting' : `Delete ${run.project_name}`}
+                        size="sm"
+                        disabled={isActive(run)}
+                        onClick={() => onDelete(run)}
+                      />
+                    )}
+                  </div>
                 </td>
               </tr>
             ))}
@@ -114,3 +130,8 @@ export const ProjectsTable = observer(function ProjectsTable() {
     </div>
   );
 });
+
+/** The server refuses to delete these. */
+function isActive(run: RunSummary): boolean {
+  return run.status === 'uploading' || isProcessingStatus(run.status);
+}

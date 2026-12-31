@@ -6,7 +6,7 @@ import { buttonClasses } from '@/components/ui/buttonStyles';
 import { Logo } from '@/components/Logo';
 import { Button } from '@/components/ui/Button';
 import { useStores } from '@/hooks/useStores';
-import { STATUS_FILTERS, type StatusFilter } from '@/stores/ProjectsListStore';
+import type { StatusFilter } from '@/stores/ProjectsListStore';
 import { useProjectsPage } from './hooks/useProjectsPage';
 import { NewProjectDialog } from './NewProjectDialog';
 import { ProjectsTable } from './ProjectsTable';
@@ -14,13 +14,13 @@ import { ProjectsTable } from './ProjectsTable';
 const STATUS_LABELS: Record<StatusFilter, string> = {
   saved: 'Saved',
   all: 'All statuses',
-  converted: 'Converted',
+  converted: 'Model ready',
   failed: 'Failed',
 };
 
 export const ProjectsPage = observer(function ProjectsPage() {
   const { projects, newProject, isTestData } = useStores();
-  const { createProject } = useProjectsPage();
+  const { createProject, deleteProject } = useProjectsPage();
 
   return (
     <div className="flex min-h-full flex-col">
@@ -32,7 +32,7 @@ export const ProjectsPage = observer(function ProjectsPage() {
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="flex flex-col gap-1">
             <h1 className="text-2xl font-semibold tracking-tight">Projects</h1>
-            <p className="text-sm text-gray-600">Open a saved project or check on a video that is still processing.</p>
+            <p className="text-sm text-gray-600">Open a project or check on a video that is still processing.</p>
           </div>
 
           <div className="flex w-full flex-wrap items-center gap-3 sm:w-auto">
@@ -54,7 +54,7 @@ export const ProjectsPage = observer(function ProjectsPage() {
                 onChange={(event) => projects.setStatus(event.target.value as StatusFilter)}
                 className="h-11 cursor-pointer appearance-none rounded-lg border border-gray-300 bg-white pr-9 pl-3.5 text-sm text-gray-700 shadow-xs outline-none hover:bg-gray-50 focus:border-blue-600 focus:ring-4 focus:ring-blue-100"
               >
-                {STATUS_FILTERS.map((status) => (
+                {projects.statusFilters.map((status) => (
                   <option key={status} value={status}>
                     {STATUS_LABELS[status]}
                   </option>
@@ -75,7 +75,12 @@ export const ProjectsPage = observer(function ProjectsPage() {
           </div>
         </div>
 
-        <ProjectsTable />
+        {projects.deleteError && (
+          <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
+            {projects.deleteError}
+          </p>
+        )}
+        <ProjectsTable onDelete={deleteProject} />
       </main>
 
       <NewProjectDialog onSubmit={createProject} />

@@ -4,7 +4,7 @@ import { useStores } from '@/hooks/useStores';
 import { cn } from '@/utils/cn';
 
 export const SaveStatus = observer(function SaveStatus({ className }: { className?: string }) {
-  const { project } = useStores();
+  const { project, api } = useStores();
   const base = cn('items-center gap-1.5 text-sm', className);
 
   if (project.saveError) {
@@ -35,9 +35,12 @@ export const SaveStatus = observer(function SaveStatus({ className }: { classNam
   }
   if (project.hasBeenSaved) {
     return (
-      <span className={cn(base, 'text-gray-600')}>
+      <span
+        className={cn(base, 'text-gray-600')}
+        title={api.savesInBrowser ? 'Other people and other browsers cannot see these measurements.' : undefined}
+      >
         <Check aria-hidden className="size-4 text-green-700" />
-        All changes saved
+        {api.savesInBrowser ? 'Saved in this browser only' : 'All changes saved'}
       </span>
     );
   }

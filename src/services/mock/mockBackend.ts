@@ -1,19 +1,29 @@
 import { CanceledError } from 'axios';
-import type { Health, ListRunsParams, RunDetail, RunList, RunStatus, SaveResponse, VideoResponse } from '@/types/api';
+import {
+  isProcessingStatus,
+  type CreatedRun,
+  type ListRunsParams,
+  type RunDetail,
+  type RunList,
+  type RunStatus,
+  type SaveResponse,
+  type VideoAttempt,
+} from '@/types/api';
 import type { ProjectFile } from '@/types/projectFile';
 import { ApiError } from '../http';
+import type { UploadOptions } from '../multipartUpload';
+import type { RunsApi } from '../runsApi';
 
 /**
  * A stand-in for the backend, used by `npm run dev:mock` (see `runsApi`). Runs and saved metadata live in
  * localStorage so they survive a reload. The model and video are static files in /public/mock.
  */
 
-const STORAGE_KEY = 'itwin.mock.runs.v1';
-const MODEL_URL = '/mock/model.glb';
-const VIDEO_URL = '/mock/video.mp4';
-const JSON_URL_PREFIX = 'mock://metadata/';
+const STORAGE_KEY = 'itwin.mock.runs.v2';
+const MODEL_URL = `${import.meta.env.BASE_URL}mock/model.glb`;
+const VIDEO_URL = `${import.meta.env.BASE_URL}mock/video.mp4`;
 const UPLOAD_MS = 1500;
-const STAGES = ['extracting_frames', 'aerotriangulation', 'reconstruction', 'converting'] as const;
+const STAGES = ['uploaded', 'extracting', 'queued', 'processing'] as const;
 const PROCESSING_MS = 8000;
 
 interface MockRun {
@@ -21,12 +31,13 @@ interface MockRun {
   project_name: string;
   status: RunStatus;
   created_at: string;
-  converted_at: string | null;
   saved_at: string | null;
   processing_started_at: number | null;
-  has_video: boolean;
+  attempt: VideoAttempt | null;
   metadata: ProjectFile | null;
 }
+
+const SAMPLE_VIDEO: VideoAttempt = { attempt_id: 'mock-attempt', filename: 'video.mp4', size_bytes: 1024 };
 
 const ago = (hours: number) => new Date(Date.now() - hours * 3_600_000).toISOString();
 
@@ -76,10 +87,9 @@ function seed(): MockRun[] {
       project_name: 'Sample - saved project',
       status: 'saved',
       created_at: ago(48),
-      converted_at: ago(47),
       saved_at: ago(20),
       processing_started_at: null,
-      has_video: true,
+      attempt: SAMPLE_VIDEO,
       metadata: SAMPLE_METADATA,
     },
     {
@@ -87,10 +97,9 @@ function seed(): MockRun[] {
       project_name: 'Sample - model ready, not measured',
       status: 'converted',
       created_at: ago(5),
-      converted_at: ago(4),
       saved_at: null,
       processing_started_at: null,
-      has_video: true,
+      attempt: SAMPLE_VIDEO,
       metadata: null,
     },
     {
@@ -98,10 +107,9 @@ function seed(): MockRun[] {
       project_name: 'Sample - empty (upload a video)',
       status: 'created',
       created_at: ago(1),
-      converted_at: null,
       saved_at: null,
       processing_started_at: null,
-      has_video: false,
+      attempt: null,
       metadata: null,
     },
     {
@@ -109,10 +117,9 @@ function seed(): MockRun[] {
       project_name: 'Sample - failed run',
       status: 'failed',
       created_at: ago(30),
-      converted_at: null,
       saved_at: null,
       processing_started_at: null,
-      has_video: true,
+      attempt: SAMPLE_VIDEO,
       metadata: null,
     },
   ];
@@ -167,86 +174,99 @@ const find = (runId: string): MockRun => {
   return run;
 };
 
+const hasModel = (run: MockRun) => run.status === 'converted' || run.status === 'saved';
+
 /** Moves a processing run forward by the time that has passed. */
 function advance(run: MockRun) {
-  if (run.status !== 'queued' && run.status !== 'processing') return;
+  if (!isProcessingStatus(run.status)) return;
   const elapsed = Date.now() - (run.processing_started_at ?? Date.now());
-  if (elapsed >= PROCESSING_MS) {
-    run.status = 'converted';
-    run.converted_at = new Date().toISOString();
-    persist(runs);
-  } else if (elapsed > 500) {
-    run.status = 'processing';
-  }
+  const stage = STAGES[Math.floor((elapsed / PROCESSING_MS) * STAGES.length)];
+  run.status = stage ?? 'converted';
+  if (!stage) persist(runs);
 }
 
 function toDetail(run: MockRun): RunDetail {
   advance(run);
-  const processing = run.status === 'queued' || run.status === 'processing';
-  const elapsed = Date.now() - (run.processing_started_at ?? Date.now());
-  const fraction = Math.min(elapsed / PROCESSING_MS, 0.99);
-  const hasModel = run.status === 'converted' || run.status === 'saved';
+  const isStored = run.attempt !== null && run.status !== 'uploading';
   return {
     run_id: run.run_id,
     project_name: run.project_name,
     status: run.status,
     created_at: run.created_at,
-    converted_at: run.converted_at,
     saved_at: run.saved_at,
-    error: run.status === 'failed' ? 'Mock failure: the video could not be turned into a model.' : null,
-    error_code: run.status === 'failed' ? 'mock_failure' : null,
-    stage: processing ? STAGES[Math.min(Math.floor(fraction * STAGES.length), STAGES.length - 1)] : null,
-    progress: processing ? Math.round(fraction * 100) : null,
-    photo_count: hasModel ? 120 : null,
-    glb_url: hasModel ? MODEL_URL : null,
-    json_url: run.metadata ? JSON_URL_PREFIX + run.run_id : null,
-    video_status: run.has_video ? 'stored' : null,
-    video_url: run.has_video ? VIDEO_URL : null,
-    expires_in: 3600,
+    attempt: run.attempt,
+    glb_url: hasModel(run) ? MODEL_URL : null,
+    json_url: null,
+    video_status: isStored ? 'stored' : null,
+    video_url: isStored ? VIDEO_URL : null,
   };
 }
 
-export const mockBackend = {
-  async health(): Promise<Health> {
-    await delay(100);
-    return { status: 'ok', capture: { available: true, code: null, message: null, engine_version: 'mock', state: 'idle' } };
-  },
+const randomId = (prefix: string) => `${prefix}-${Math.random().toString(36).slice(2, 10)}`;
 
-  async create(projectName: string) {
+function beginUpload(run: MockRun, video: File): string {
+  const attempt_id = randomId('mock-attempt');
+  run.attempt = { attempt_id, filename: video.name, size_bytes: video.size };
+  run.status = 'uploading';
+  run.metadata = null;
+  run.saved_at = null;
+  persist(runs);
+  return attempt_id;
+}
+
+export const mockBackend: RunsApi = {
+  savesInBrowser: false,
+
+  async create(projectName: string, video: File): Promise<CreatedRun> {
     await delay(200);
     const run: MockRun = {
-      run_id: `mock-run-${Math.random().toString(36).slice(2, 10)}`,
+      run_id: randomId('mock-run'),
       project_name: projectName,
       status: 'created',
       created_at: new Date().toISOString(),
-      converted_at: null,
       saved_at: null,
       processing_started_at: null,
-      has_video: false,
+      attempt: null,
       metadata: null,
     };
     runs = [run, ...runs];
-    persist(runs);
-    return toDetail(run);
+    return { run_id: run.run_id, upload: { attempt_id: beginUpload(run, video), links: [] } };
   },
 
-  /** Pretends to upload: counts progress up, then queues the run. The file itself is discarded. */
-  async uploadVideo(
-    runId: string,
-    _video: File,
-    options: { onUploadProgress: (percent: number) => void; signal?: AbortSignal },
-  ): Promise<VideoResponse> {
+  async remove(runId: string): Promise<void> {
+    await delay(150);
+    const run = find(runId);
+    if (run.status === 'uploading' || isProcessingStatus(run.status)) {
+      throw new ApiError(409, 'Another video of this project is being processed.', 'ATTEMPT_ACTIVE');
+    }
+    runs = runs.filter((item) => item !== run);
+    persist(runs);
+  },
+
+  async startUpload(runId: string, video: File): Promise<string> {
+    await delay(100);
+    return beginUpload(find(runId), video);
+  },
+
+  /** Pretends to upload: counts progress up, then starts the processing. The file itself is discarded. */
+  async uploadVideo(runId: string, _attemptId: string, _video: File, options: UploadOptions): Promise<void> {
     const run = find(runId);
     const steps = 10;
     for (let i = 1; i <= steps; i += 1) {
       await delay(UPLOAD_MS / steps, options.signal);
-      options.onUploadProgress(Math.round((i / steps) * 100));
+      options.onProgress(Math.round((i / steps) * 100));
     }
-    run.status = 'queued';
+    run.status = 'uploaded';
     run.processing_started_at = Date.now();
-    run.has_video = true;
     persist(runs);
-    return { run_id: runId, status: run.status, duration_seconds: 42 };
+  },
+
+  async cancelVideo(runId: string): Promise<void> {
+    await delay(100);
+    const run = find(runId);
+    run.status = 'created';
+    run.attempt = null;
+    persist(runs);
   },
 
   async save(runId: string, projectFile: ProjectFile): Promise<SaveResponse> {
@@ -256,7 +276,7 @@ export const mockBackend = {
     run.status = 'saved';
     run.saved_at = new Date().toISOString();
     persist(runs);
-    return { run_id: runId, status: run.status, saved_at: run.saved_at };
+    return { status: run.status, saved_at: run.saved_at };
   },
 
   async list(params: ListRunsParams = {}, signal?: AbortSignal): Promise<RunList> {
@@ -276,10 +296,8 @@ export const mockBackend = {
     return toDetail(find(runId));
   },
 
-  async fetchProjectFile(url: string): Promise<unknown> {
+  async fetchProjectFile(run: RunDetail): Promise<unknown> {
     await delay(100);
-    const run = find(url.replace(JSON_URL_PREFIX, ''));
-    if (!run.metadata) throw new ApiError(404, 'No saved metadata for this run.');
-    return run.metadata;
+    return find(run.run_id).metadata;
   },
 };

@@ -9,6 +9,7 @@ import { ProjectsListStore } from './ProjectsListStore';
 import { ProjectStore } from './ProjectStore';
 import { SelectionStore } from './SelectionStore';
 import { UIStore } from './UIStore';
+import { VideoUploadStore } from './VideoUploadStore';
 import { ViewerStore } from './ViewerStore';
 import { WorkspaceStore } from './WorkspaceStore';
 
@@ -35,6 +36,7 @@ export class RootStore {
   readonly history = new HistoryStore();
   readonly projects = new ProjectsListStore(this);
   readonly newProject = new NewProjectFormStore(this);
+  readonly uploads = new VideoUploadStore(this);
   readonly project = new ProjectStore(this);
   readonly model = new ModelStore();
   readonly workspace = new WorkspaceStore(this);

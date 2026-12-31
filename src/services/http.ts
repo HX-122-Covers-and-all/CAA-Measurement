@@ -1,7 +1,7 @@
-import axios, { type AxiosProgressEvent } from 'axios';
+import axios from 'axios';
 
 export const API_BASE_URL: string =
-  import.meta.env.VITE_API_BASE_URL || 'https://d1p4cerrn0hzd3.cloudfront.net/api/v1';
+  import.meta.env.VITE_API_BASE_URL || 'https://api-staging.cover-and-all.hexacoder.co/api/v1';
 
 export class ApiError extends Error {
   readonly status: number;
@@ -60,9 +60,7 @@ client.interceptors.response.use(undefined, (error: unknown) => {
 interface RequestOptions {
   params?: Record<string, string | number | undefined>;
   signal?: AbortSignal;
-  onUploadProgress?: (percent: number) => void;
-  /** 0 disables the timeout (conversion can take minutes). */
-  timeout?: number;
+  headers?: Record<string, string>;
 }
 
 export async function get<T>(path: string, options: RequestOptions = {}): Promise<T> {
@@ -70,18 +68,13 @@ export async function get<T>(path: string, options: RequestOptions = {}): Promis
   return response.data;
 }
 
-export async function post<T>(path: string, body: unknown, options: RequestOptions = {}): Promise<T> {
-  const { onUploadProgress } = options;
-  const response = await client.post<T>(path, body, {
-    signal: options.signal,
-    timeout: options.timeout,
-    onUploadProgress: onUploadProgress
-      ? (event: AxiosProgressEvent) => {
-          if (event.total) onUploadProgress(Math.round((event.loaded / event.total) * 100));
-        }
-      : undefined,
-  });
+export async function post<T>(path: string, body?: unknown, options: RequestOptions = {}): Promise<T> {
+  const response = await client.post<T>(path, body, { signal: options.signal, headers: options.headers });
   return response.data;
+}
+
+export async function del(path: string): Promise<void> {
+  await client.delete(path);
 }
 
 export function isAbortError(error: unknown): boolean {

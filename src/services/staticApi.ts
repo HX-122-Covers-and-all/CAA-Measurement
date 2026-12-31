@@ -1,4 +1,4 @@
-import type { Health, ListRunsParams, RunDetail, RunList, RunStatus, SaveResponse, VideoResponse } from '@/types/api';
+import type { ListRunsParams, RunDetail, RunList, RunStatus, SaveResponse } from '@/types/api';
 import type { ProjectFile } from '@/types/projectFile';
 import { ApiError } from './http';
 import type { RunsApi } from './runsApi';
@@ -9,7 +9,8 @@ import type { RunsApi } from './runsApi';
  * build cannot write files, so there the save is kept in this browser's localStorage.
  */
 
-const DATA_ROOT = '/test-data/';
+const SITE_ROOT = import.meta.env.BASE_URL;
+const DATA_ROOT = `${SITE_ROOT}test-data/`;
 const MANIFEST_URL = `${DATA_ROOT}index.json`;
 const READ_ONLY = 'Not available with test data.';
 
@@ -52,7 +53,7 @@ async function writeFile(runId: string, projectFile: ProjectFile): Promise<boole
   }
 }
 
-const fileUrl = (path: string) => encodeURI(path.startsWith('/') ? path : DATA_ROOT + path);
+const fileUrl = (path: string) => encodeURI(path.startsWith('/') ? SITE_ROOT + path.slice(1) : DATA_ROOT + path);
 
 async function fetchJson(url: string): Promise<unknown> {
   const response = await fetch(url, { cache: 'no-store' });
@@ -79,41 +80,31 @@ function toDetail(run: StaticRun): RunDetail {
     project_name: run.project_name,
     status: edit ? 'saved' : run.status,
     created_at: run.created_at,
-    converted_at: run.converted_at ?? null,
     saved_at: edit?.savedAt ?? run.saved_at ?? null,
-    error: null,
-    error_code: null,
-    stage: null,
-    progress: null,
-    photo_count: null,
+    attempt: null,
     glb_url: run.glb ? fileUrl(run.glb) : null,
     json_url: edit ? SAVED_URL_PREFIX + run.run_id : run.metadata ? fileUrl(run.metadata) : null,
     video_status: run.video ? 'stored' : null,
     video_url: run.video ? fileUrl(run.video) : null,
-    expires_in: 3600,
   };
 }
 
+async function readOnly(): Promise<never> {
+  throw new ApiError(405, READ_ONLY);
+}
+
 export const staticApi: RunsApi = {
-  async health(): Promise<Health> {
-    return {
-      status: 'ok',
-      capture: { available: false, code: null, message: READ_ONLY, engine_version: null, state: null },
-    };
-  },
-
-  async create(): Promise<never> {
-    throw new ApiError(405, READ_ONLY);
-  },
-
-  async uploadVideo(): Promise<VideoResponse> {
-    throw new ApiError(405, READ_ONLY);
-  },
+  savesInBrowser: false,
+  create: readOnly,
+  remove: readOnly,
+  startUpload: readOnly,
+  uploadVideo: readOnly,
+  cancelVideo: readOnly,
 
   async save(runId: string, projectFile: ProjectFile): Promise<SaveResponse> {
     if (await writeFile(runId, projectFile)) localStorage.removeItem(STORAGE_PREFIX + runId);
     else localStorage.setItem(STORAGE_PREFIX + runId, JSON.stringify(projectFile));
-    return { run_id: runId, status: 'saved', saved_at: projectFile.savedAt };
+    return { status: 'saved', saved_at: projectFile.savedAt };
   },
 
   async list(params: ListRunsParams = {}): Promise<RunList> {
@@ -130,7 +121,8 @@ export const staticApi: RunsApi = {
     return toDetail(await find(runId));
   },
 
-  async fetchProjectFile(url: string): Promise<unknown> {
+  async fetchProjectFile({ json_url: url }: RunDetail): Promise<unknown> {
+    if (!url) return null;
     if (url.startsWith(SAVED_URL_PREFIX)) return browserSave(url.slice(SAVED_URL_PREFIX.length));
     return fetchJson(url);
   },

@@ -11,8 +11,7 @@ export function useWorkspacePage() {
 
   useEffect(() => {
     if (runId) void project.open(runId);
-    void project.checkHealth();
-    return () => project.stopPolling();
+    return () => project.leave();
   }, [runId, project]);
 
   useKeyboardShortcuts();
