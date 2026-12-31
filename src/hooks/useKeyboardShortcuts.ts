@@ -13,7 +13,7 @@ function isTyping(target: EventTarget | null): boolean {
  * selection filter.
  */
 export function useKeyboardShortcuts() {
-  const { ui, history, measurements, viewer, workspace, selection } = useStores();
+  const { ui, project, history, measurements, viewer, workspace, selection } = useStores();
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -22,7 +22,7 @@ export function useKeyboardShortcuts() {
 
       if (withModifier && event.key.toLowerCase() === 'z') {
         event.preventDefault();
-        history.undo();
+        if (!project.isViewOnly) history.undo();
         return;
       }
       if (withModifier || event.altKey) return;
@@ -33,7 +33,7 @@ export function useKeyboardShortcuts() {
           break;
         case 'Delete':
         case 'Backspace':
-          if (measurements.selectedId) measurements.remove(measurements.selectedId);
+          if (measurements.selectedId && !project.isViewOnly) measurements.remove(measurements.selectedId);
           break;
         case 'r':
         case 'R':
@@ -68,5 +68,5 @@ export function useKeyboardShortcuts() {
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [ui, history, measurements, viewer, workspace, selection]);
+  }, [ui, project, history, measurements, viewer, workspace, selection]);
 }

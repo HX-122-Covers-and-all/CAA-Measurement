@@ -34,7 +34,7 @@ export const WorkspacePage = observer(function WorkspacePage() {
 
   return (
     <div className="flex h-dvh flex-col">
-      {workspace.step === 'measure' ? <TopBar /> : <SetupTopBar />}
+      {workspace.step === 'measure' || project.isViewOnly ? <TopBar /> : <SetupTopBar />}
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
         <main className="relative min-h-[50dvh] min-w-0 flex-1 bg-canvas">
           <SceneCanvas />
@@ -45,7 +45,7 @@ export const WorkspacePage = observer(function WorkspacePage() {
               <ViewportControls>
                 <VideoPreview />
               </ViewportControls>
-              {workspace.step === 'measure' && <MeasurementToolRail />}
+              {workspace.step === 'measure' && !project.isViewOnly && <MeasurementToolRail />}
               {SELECTION_ENABLED && <SelectionMenu />}
             </>
           )}

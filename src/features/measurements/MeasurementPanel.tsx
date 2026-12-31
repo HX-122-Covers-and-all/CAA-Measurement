@@ -9,7 +9,8 @@ import { useMeasurementActions } from './hooks/useMeasurementActions';
 import { MeasurementRow } from './MeasurementRow';
 
 export const MeasurementPanel = observer(function MeasurementPanel() {
-  const { calibration, measurements, workspace } = useStores();
+  const { calibration, measurements, project, workspace } = useStores();
+  const { isViewOnly } = project;
   const { confirmClearAll, exportCsv } = useMeasurementActions();
 
   return (
@@ -18,15 +19,17 @@ export const MeasurementPanel = observer(function MeasurementPanel() {
         <span className="flex-1">
           Calibration: {calibration.summary} ({calibrationMode(calibration.mode).name.toLowerCase()})
         </span>
-        <button
-          type="button"
-          onClick={() => workspace.openStep('calibrate')}
-          aria-label="Change calibration"
-          title="Change calibration"
-          className="cursor-pointer rounded p-1 hover:bg-yellow-100"
-        >
-          <Pencil aria-hidden className="size-4" />
-        </button>
+        {!isViewOnly && (
+          <button
+            type="button"
+            onClick={() => workspace.openStep('calibrate')}
+            aria-label="Change calibration"
+            title="Change calibration"
+            className="cursor-pointer rounded p-1 hover:bg-yellow-100"
+          >
+            <Pencil aria-hidden className="size-4" />
+          </button>
+        )}
       </div>
 
       <PanelHeader
@@ -45,7 +48,9 @@ export const MeasurementPanel = observer(function MeasurementPanel() {
         <div className="flex flex-1 flex-col items-center justify-center gap-1 px-6 py-10 text-center">
           <p className="text-sm font-medium">No measurements yet</p>
           <p className="text-sm text-gray-600">
-            Use the bar on the right of the 3D view: Straight measures between two points, Diameter measures a circle, and Spline measures along a curve through the points you click.
+            {isViewOnly
+              ? 'They appear here as soon as the Measurement Specialist saves them.'
+              : 'Use the bar on the right of the 3D view: Straight measures between two points, Diameter measures a circle, and Spline measures along a curve through the points you click.'}
           </p>
         </div>
       ) : (
@@ -58,10 +63,12 @@ export const MeasurementPanel = observer(function MeasurementPanel() {
 
       {measurements.hasCompleted && (
         <div className="flex items-center justify-between gap-3 border-t border-gray-200 px-4 py-3">
-          <Button variant="danger" size="sm" onClick={confirmClearAll}>
-            Clear all
-          </Button>
-          <Button size="sm" icon={Download} onClick={exportCsv}>
+          {!isViewOnly && (
+            <Button variant="danger" size="sm" onClick={confirmClearAll}>
+              Clear all
+            </Button>
+          )}
+          <Button size="sm" icon={Download} className="ml-auto" onClick={exportCsv}>
             Export CSV
           </Button>
         </div>

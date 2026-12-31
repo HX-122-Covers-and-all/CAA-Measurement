@@ -43,9 +43,12 @@ export class AuthStore {
     return this.role === 'admin';
   }
 
-  /** Calibrating and measuring. Sales Reps are kept out until there is a view-only mode. */
   get canMeasure(): boolean {
     return this.role === 'admin' || this.role === 'specialist';
+  }
+
+  get isViewer(): boolean {
+    return this.role === 'sales';
   }
 
   /** Admins see every project, everyone else only the ones assigned to them. */

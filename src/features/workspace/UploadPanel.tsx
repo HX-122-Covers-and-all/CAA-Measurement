@@ -75,6 +75,10 @@ export const UploadPanel = observer(function UploadPanel() {
               </Button>
             )}
           </>
+        ) : project.isViewOnly ? (
+          <p role="alert" className="text-sm text-red-700">
+            {error ?? 'The 3D model is not available yet.'}
+          </p>
         ) : (
           <>
             <div className="flex flex-col gap-1">

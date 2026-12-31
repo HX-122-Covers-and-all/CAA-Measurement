@@ -23,7 +23,8 @@ function placingPrompt(m: Measurement): string {
 }
 
 export const MeasurementRow = observer(function MeasurementRow({ measurement: m }: { measurement: Measurement }) {
-  const { measurements } = useStores();
+  const { measurements, project } = useStores();
+  const canEdit = !project.isViewOnly;
   const color = measureColor(m.colorIndex);
   const isPlacing = measurements.placingId === m.id;
   const isSelected = measurements.isSelected(m.id);
@@ -82,12 +83,12 @@ export const MeasurementRow = observer(function MeasurementRow({ measurement: m 
           <button
             type="button"
             aria-expanded={isSelected}
-            title={`${m.name} (double-click or F2 to rename)`}
-            aria-keyshortcuts="F2"
+            title={canEdit ? `${m.name} (double-click or F2 to rename)` : m.name}
+            aria-keyshortcuts={canEdit ? 'F2' : undefined}
             onClick={(event) => handleClick(event.detail)}
-            onDoubleClick={() => measurements.startRename(m.id)}
+            onDoubleClick={() => canEdit && measurements.startRename(m.id)}
             onKeyDown={(event) => {
-              if (event.key === 'F2') measurements.startRename(m.id);
+              if (event.key === 'F2' && canEdit) measurements.startRename(m.id);
             }}
             className="flex h-9 min-w-0 flex-1 cursor-pointer items-center gap-2.5 rounded-md px-1.5 text-left"
           >
@@ -102,22 +103,27 @@ export const MeasurementRow = observer(function MeasurementRow({ measurement: m 
           size="sm"
           onClick={() => measurements.toggleVisible(m.id)}
         />
-        <IconButton
-          icon={Trash2}
-          label={`Delete ${m.name}`}
-          size="sm"
-          className="text-red-700 hover:text-red-500"
-          onClick={() => measurements.remove(m.id)}
-        />
+        {canEdit && (
+          <IconButton
+            icon={Trash2}
+            label={`Delete ${m.name}`}
+            size="sm"
+            className="text-red-700 hover:text-red-500"
+            onClick={() => measurements.remove(m.id)}
+          />
+        )}
       </div>
-      {isSelected &&
-        (m.kind === 'slice' ? (
+      {isSelected && (
+        <fieldset disabled={!canEdit} className="min-w-0">
+          {m.kind === 'slice' ? (
           <SliceControls measurement={m} />
         ) : m.kind === 'circle' ? (
           <CircleControls measurement={m} />
         ) : m.kind === 'spline' ? null : ( // only one length, already shown above
           <AxisSwitch measurement={m} />
-        ))}
+        )}
+        </fieldset>
+      )}
     </li>
   );
 });

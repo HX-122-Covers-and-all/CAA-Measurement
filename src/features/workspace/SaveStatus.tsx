@@ -7,6 +7,14 @@ export const SaveStatus = observer(function SaveStatus({ className }: { classNam
   const { project } = useStores();
   const base = cn('items-center gap-1.5 text-sm', className);
 
+  if (project.isViewOnly) {
+    return (
+      <span className={cn(base, 'text-gray-600')}>
+        <span aria-hidden className="size-1.5 rounded-full bg-gray-400" />
+        View only
+      </span>
+    );
+  }
   if (project.saveError) {
     return (
       <span role="alert" title={project.saveError} className={cn(base, 'text-red-700')}>

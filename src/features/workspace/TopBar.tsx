@@ -25,13 +25,15 @@ export const TopBar = observer(function TopBar() {
         <ChevronRight aria-hidden className="hidden size-3.5 text-gray-400 sm:block" />
         <div className="flex min-w-0 flex-col">
           <span className="truncate font-semibold text-gray-900">{project.name || 'Loading…'}</span>
-          <span className="text-xs text-gray-600 md:hidden">
-            Step {workspace.stepNumber} of {STEPS.length} · {STEPS[workspace.stepNumber - 1].label}
-          </span>
+          {!project.isViewOnly && (
+            <span className="text-xs text-gray-600 md:hidden">
+              Step {workspace.stepNumber} of {STEPS.length} · {STEPS[workspace.stepNumber - 1].label}
+            </span>
+          )}
         </div>
       </nav>
 
-      <StepIndicator className="hidden md:flex" />
+      {!project.isViewOnly && <StepIndicator className="hidden md:flex" />}
 
       <div className="flex items-center gap-3">
         <SaveStatus className="hidden sm:flex" />
@@ -49,15 +51,17 @@ export const TopBar = observer(function TopBar() {
           />
         )}
         {workspace.step !== 'upload' && <SettingsMenu />}
-        <Button
-          size="sm"
-          variant={project.hasUnsavedChanges ? 'primary' : 'secondary'}
-          loading={project.isSaving}
-          disabled={!project.canSave}
-          onClick={project.save}
-        >
-          Save
-        </Button>
+        {!project.isViewOnly && (
+          <Button
+            size="sm"
+            variant={project.hasUnsavedChanges ? 'primary' : 'secondary'}
+            loading={project.isSaving}
+            disabled={!project.canSave}
+            onClick={project.save}
+          >
+            Save
+          </Button>
+        )}
       </div>
     </header>
   );

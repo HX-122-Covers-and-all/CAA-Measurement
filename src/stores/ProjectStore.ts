@@ -94,6 +94,10 @@ export class ProjectStore {
     );
   }
 
+  get isViewOnly(): boolean {
+    return !this.root.isTestData && this.root.auth.isViewer;
+  }
+
   get isUploading(): boolean {
     return this.root.uploads.isUploading(this.runId);
   }
@@ -121,7 +125,7 @@ export class ProjectStore {
   }
 
   get hasUnsavedChanges(): boolean {
-    return this.root.model.isLoaded && this.savedSnapshot !== null && this.snapshot !== this.savedSnapshot;
+    return !this.isViewOnly && this.root.model.isLoaded && this.savedSnapshot !== null && this.snapshot !== this.savedSnapshot;
   }
 
   get hasBeenSaved(): boolean {
@@ -129,7 +133,7 @@ export class ProjectStore {
   }
 
   get canSave(): boolean {
-    return this.root.model.isLoaded && !this.isSaving && (this.hasUnsavedChanges || !this.hasBeenSaved);
+    return !this.isViewOnly && this.root.model.isLoaded && !this.isSaving && (this.hasUnsavedChanges || !this.hasBeenSaved);
   }
 
   get uploadStage(): { index: number; percent: number | null; label: string } | null {
@@ -274,7 +278,7 @@ export class ProjectStore {
       if (this.isProcessing) {
         this.saveActiveRun(true);
         this.startPolling(runId);
-      } else if (run.status === 'converted' && run.glb_url && !this.pendingFrameMigration) {
+      } else if (!this.isViewOnly && run.status === 'converted' && run.glb_url && !this.pendingFrameMigration) {
         // The model finished while the project was closed: keep it in History.
         void this.save();
       }
@@ -334,7 +338,7 @@ export class ProjectStore {
 
   async save() {
     const runId = this.runId;
-    if (!runId || this.isSaving) return;
+    if (!runId || this.isSaving || this.isViewOnly) return;
     const snapshot = this.snapshot;
     const file = buildProjectFile(this.name, this.measurementData, this.root.workspace.displayUnit);
     this.isSaving = true;

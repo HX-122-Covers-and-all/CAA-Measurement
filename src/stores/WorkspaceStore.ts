@@ -22,6 +22,7 @@ export class WorkspaceStore {
 
   get step(): Step {
     if (!this.root.model.isLoaded) return 'upload';
+    if (this.root.project.isViewOnly) return 'measure';
     if (!this.root.calibration.isCalibrated) return 'calibrate';
     return this.mode;
   }
@@ -37,6 +38,7 @@ export class WorkspaceStore {
   }
 
   canOpenStep(step: Step): boolean {
+    if (this.root.project.isViewOnly) return false;
     if (step === 'calibrate') return this.root.model.isLoaded;
     if (step === 'measure') return this.root.calibration.isCalibrated;
     return false;
@@ -62,6 +64,8 @@ export class WorkspaceStore {
       const name = calibrationMode(calibration.draftMode).name;
       return { text: `Choose how to calibrate, enter the real ${name} distance between A and B, then apply`, tone: 'success' };
     }
+
+    if (this.root.project.isViewOnly) return { text: 'View only. Select a measurement to see its details', tone: 'neutral' };
 
     if (this.step === 'measure') {
       const placing = measurements.placing;

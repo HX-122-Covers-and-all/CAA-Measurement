@@ -38,7 +38,7 @@ needs the same variables at build time, or nobody can sign in to it.
 ## How it works
 
 1. **Sign in** (`/login`). Admins see every project and the **Jobs** page (`/jobs`); Measurement Specialists and Sales
-   Reps see the projects assigned to them. Sales Reps cannot open the workspace yet.
+   Reps see the projects assigned to them. A Sales Rep opens a calibrated project with **View** and cannot change anything.
 2. **Projects** (`/projects`) shows what each project needs next. **New project** takes the customer, product, cover
    style and video; the upload carries on in the background while the tab stays open.
 3. **Workspace** (`/projects/:runId`) walks through three steps:

@@ -34,10 +34,14 @@ function actionFor(row: ProjectRow, role: Role | null): Action {
       return { kind: 'wait', text: 'New form needed' };
     case 'processing':
       return { kind: 'wait', text: 'In progress' };
+    case 'completed':
+      return { kind: 'open', label: 'View', isUrgent: false };
+    case 'ready':
+      return { kind: 'open', label: role === 'sales' ? 'View' : 'Measure', isUrgent: false };
     default:
       if (role === 'sales') return { kind: 'wait', text: 'With specialist' };
       if (row.status === 'needs-scale') return { kind: 'open', label: 'Calibrate', isUrgent: true };
-      return { kind: 'open', label: row.status === 'ready' ? 'Measure' : 'Open', isUrgent: false };
+      return { kind: 'open', label: 'Open', isUrgent: false };
   }
 }
 
