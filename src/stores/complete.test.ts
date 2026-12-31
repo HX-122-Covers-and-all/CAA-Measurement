@@ -97,4 +97,26 @@ describe('a Sales Rep', () => {
     await root.project.save();
     expect(save).not.toHaveBeenCalled();
   });
+
+  it('sees what the specialist saves meanwhile', async () => {
+    const { root, server } = opened;
+    server.file = file(line('Width', 2), line('Depth', 1));
+    server.run = { ...server.run, saved_at: '2026-12-01T10:05:00Z', completed_at: '2026-12-01T10:06:00Z' };
+    await root.project.sync('r');
+    expect(root.measurements.items.map((m) => root.measurements.formatValue(m))).toEqual(['200.0 cm', '100.0 cm']);
+    expect(root.project.isCompleted).toBe(true);
+  });
+});
+
+it('does not throw away or silently replace changes when two people save', async () => {
+  const { root, server, save } = await open('specialist', line('Width', 1));
+  root.measurements.movePoint('Width', 'b', [5, 0, 0]);
+  server.run = { ...server.run, saved_at: '2026-12-01T10:05:00Z' };
+  await root.project.sync('r');
+  expect(root.project.isChangedElsewhere).toBe(true);
+  expect(root.measurements.formatValue(root.measurements.items[0])).toBe('500.0 cm');
+  await root.project.save();
+  expect(save).not.toHaveBeenCalled();
+  root.ui.confirm();
+  await vi.waitFor(() => expect(save).toHaveBeenCalledOnce());
 });

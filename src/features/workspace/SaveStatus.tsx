@@ -41,6 +41,14 @@ export const SaveStatus = observer(function SaveStatus({ className }: { classNam
   }
   if (project.isDownloadingModel) return <span className={cn(base, 'text-gray-600')}>Preparing download…</span>;
   if (project.isSaving) return <span className={cn(base, 'text-gray-600')}>Saving…</span>;
+  if (project.isChangedElsewhere) {
+    return (
+      <span role="status" title="Someone else saved this project while you were changing it." className={cn(base, 'text-amber-800')}>
+        <AlertCircle aria-hidden className="size-4" />
+        Changed by someone else
+      </span>
+    );
+  }
   if (project.hasUnsavedChanges) {
     return (
       <span className={cn(base, 'text-gray-600')}>

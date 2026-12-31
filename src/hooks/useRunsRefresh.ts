@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { useStores } from './useStores';
 
 const REFRESH_INTERVAL_MS = 5000;
-const IDLE_REFRESH_INTERVAL_MS = 30_000;
+const IDLE_REFRESH_INTERVAL_MS = 10_000;
 
 /** Loads all projects and keeps them up to date. */
 export function useRunsRefresh() {

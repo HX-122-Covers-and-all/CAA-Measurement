@@ -60,6 +60,7 @@ export class ProjectStore {
 
   isSaving = false;
   saveError: string | null = null;
+  isChangedElsewhere = false;
   isCompleting = false;
   completeError: string | null = null;
   isDownloadingModel = false;
@@ -264,28 +265,16 @@ export class ProjectStore {
     this.isOpening = true;
 
     try {
-      let run = await this.root.api.get(runId);
-      let saved = null;
-      if (run.json_url) {
-        try {
-          saved = parseProjectFile(await this.root.api.fetchProjectFile(run.json_url));
-        } catch (error) {
-          if (!(error instanceof ApiError) || error.status !== 403) throw error;
-          run = await this.root.api.get(runId);
-          if (!run.json_url) throw error;
-          saved = parseProjectFile(await this.root.api.fetchProjectFile(run.json_url));
-        }
-      }
+      const { run, saved } = await this.fetchSaved(await this.root.api.get(runId));
       if (token !== this.openCount) return;
 
       runInAction(() => {
-        const { model, calibration, measurements, workspace } = this.root;
+        const { model, workspace } = this.root;
         this.applyRunDetails(run);
         if (saved) {
           // The unit first: a calibration being edited is shown in it.
           if (saved.displayUnit) workspace.setDisplayUnit(saved.displayUnit);
-          calibration.load(saved.data.calibration);
-          measurements.load(saved.data.measurements, saved.data.nextColorIndex);
+          this.loadSaved(saved.data);
           this.pendingFrameMigration = saved.data.version < SAVE_VERSION;
         }
         if (run.glb_url && model.url !== run.glb_url) model.load(run.glb_url);
@@ -306,6 +295,62 @@ export class ProjectStore {
         this.openError = errorMessage(error, 'Could not open this project.');
         this.isOpening = false;
       });
+    }
+  }
+
+  async sync(runId: string) {
+    const latest = await this.root.meta.load(runId);
+    if (!latest?.json_url || !this.isOutdated(latest)) return;
+    if (this.isBusy) {
+      this.isChangedElsewhere = true;
+      return;
+    }
+    try {
+      const { run, saved } = await this.fetchSaved(latest);
+      runInAction(() => {
+        // Something changed here while loading, try next time
+        if (!saved || !this.isOutdated(run) || this.isBusy) return;
+        this.status = run.status;
+        this.savedAt = run.saved_at;
+        this.isChangedElsewhere = false;
+        this.loadSaved(saved.data);
+        this.root.measurements.recomputeSlices();
+        this.root.history.clear();
+        this.markSaved();
+      });
+    } catch {
+      /* tried again on the next sync */
+    }
+  }
+
+  private isOutdated(run: RunDetail): boolean {
+    if (this.runId !== run.run_id || this.isOpening || this.isSaving || !this.root.model.isLoaded) return false;
+    return Date.parse(run.saved_at ?? '') > (this.savedAt ? Date.parse(this.savedAt) : 0);
+  }
+
+  /** Loading now would lose the user's work. */
+  private get isBusy(): boolean {
+    const { workspace, measurements, viewer } = this.root;
+    if (this.isViewOnly) return false;
+    return this.hasUnsavedChanges || measurements.isPlacing || viewer.isDragging || workspace.step === 'calibrate';
+  }
+
+  private loadSaved(data: SavedMeasurementData) {
+    this.root.calibration.load(data.calibration);
+    this.root.measurements.load(data.measurements, data.nextColorIndex);
+  }
+
+  /** Tries once more, because the file link can expire. */
+  private async fetchSaved(run: RunDetail) {
+    const { api } = this.root;
+    if (!run.json_url) return { run, saved: null };
+    try {
+      return { run, saved: parseProjectFile(await api.fetchProjectFile(run.json_url)) };
+    } catch (error) {
+      if (!(error instanceof ApiError) || error.status !== 403) throw error;
+      const again = await api.get(run.run_id);
+      if (!again.json_url) throw error;
+      return { run: again, saved: parseProjectFile(await api.fetchProjectFile(again.json_url)) };
     }
   }
 
@@ -391,6 +436,21 @@ export class ProjectStore {
   async save() {
     const runId = this.runId;
     if (!runId || this.isSaving || this.isViewOnly) return;
+    if (this.isChangedElsewhere) {
+      this.root.ui.askConfirm({
+        title: 'Someone else saved this project',
+        description: 'Saving now replaces their dimensions with yours. To see theirs first, cancel and reload the page.',
+        confirmLabel: 'Replace theirs',
+        tone: 'danger',
+        onConfirm: () => {
+          runInAction(() => {
+            this.isChangedElsewhere = false;
+          });
+          void this.save();
+        },
+      });
+      return;
+    }
     const snapshot = this.snapshot;
     const file = buildProjectFile(this.name, this.measurementData, this.root.workspace.displayUnit);
     this.isSaving = true;
@@ -437,6 +497,7 @@ export class ProjectStore {
     this.processingStage = null;
     this.processingProgress = null;
     this.saveError = null;
+    this.isChangedElsewhere = false;
     this.isCompleting = false;
     this.completeError = null;
     this.downloadError = null;

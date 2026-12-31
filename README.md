@@ -49,8 +49,8 @@ needs the same variables at build time, or nobody can sign in to it.
    - **Measure** — add measurements, choose straight-line or ΔX/ΔY/ΔZ, export CSV, and save. **Mark as complete** needs
      at least one measurement, a dimension for each, and everything saved. Changing a dimension later reopens the project.
 
-Categories, cover styles, assigned people and completion are kept by the backend, so everybody sees the same.
-Sign-in is not in the backend yet: it is behind `services/authApi.ts`; swap the export at
+Categories, cover styles, assigned people and completion are kept by the backend, so everybody sees the same; open pages
+read them again every few seconds. Sign-in is not in the backend yet: it is behind `services/authApi.ts`; swap the export at
 the end of that file for a version that calls it. Until then the backend cannot check who is calling.
 
 ## Project structure

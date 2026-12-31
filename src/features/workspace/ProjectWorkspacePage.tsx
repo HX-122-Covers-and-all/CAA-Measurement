@@ -1,9 +1,9 @@
 import { observer } from 'mobx-react-lite';
-import { useEffect } from 'react';
 import { useParams } from 'react-router';
 import { Spinner } from '@/components/ui/Spinner';
 import { AccessGate } from '@/features/auth/AccessGate';
 import { useStores } from '@/hooks/useStores';
+import { useProjectSync } from './hooks/useProjectSync';
 import { WorkspacePage } from './WorkspacePage';
 
 /** Opens the workspace only for people assigned to the project. */
@@ -11,9 +11,7 @@ export const ProjectWorkspacePage = observer(function ProjectWorkspacePage() {
   const { runId } = useParams<{ runId: string }>();
   const { auth, meta } = useStores();
 
-  useEffect(() => {
-    if (runId) void meta.load(runId);
-  }, [runId, meta]);
+  useProjectSync(runId);
 
   if (runId && !meta.has(runId)) {
     const error = meta.loadErrors[runId];
