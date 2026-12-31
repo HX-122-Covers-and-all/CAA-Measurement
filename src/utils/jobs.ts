@@ -1,5 +1,6 @@
 import { STYLE_NOT_SET } from '@/config/products';
 import type { RunDetail, RunSummary } from '@/types/api';
+import { isFromForm } from './projectStatus';
 import type { ProductCategory, ProjectMeta } from '@/types/projectMeta';
 
 export type JobState = 'active' | 'queued' | 'completed' | 'failed' | 'cancelled' | 'stuck';
@@ -22,6 +23,7 @@ export interface Job {
   total: number;
   /** A newer video replaced this one. */
   isReplaced: boolean;
+  isFromForm: boolean;
 }
 
 /** The steps the API reports, in order, with the stage names it uses for each. */
@@ -75,6 +77,7 @@ export function jobsFromRun(run: RunSummary, meta: ProjectMeta, detail?: RunDeta
       number: index + 1,
       total,
       isReplaced: !isLatest,
+      isFromForm: isFromForm(run),
     };
   });
 }

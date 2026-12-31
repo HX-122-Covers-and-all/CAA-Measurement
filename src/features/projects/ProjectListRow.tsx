@@ -20,6 +20,7 @@ const DOT: Record<ProjectStatus, string> = {
   checking: 'bg-[#a7a9ac]',
   ready: 'bg-[#a7a9ac]',
   completed: 'bg-[#a7a9ac]',
+  failed: 'bg-[#b42318]',
 };
 
 type Action = { kind: 'open'; label: string; isUrgent: boolean } | { kind: 'upload' } | { kind: 'wait'; text: string };
@@ -29,6 +30,8 @@ function actionFor(row: ProjectRow, role: Role | null): Action {
   switch (row.status) {
     case 'needs-video':
       return role === 'specialist' ? { kind: 'wait', text: 'Waiting for video' } : { kind: 'upload' };
+    case 'failed':
+      return { kind: 'wait', text: 'New form needed' };
     case 'processing':
       return { kind: 'wait', text: 'In progress' };
     default:
@@ -46,7 +49,7 @@ interface ProjectListRowProps {
 
 export const ProjectListRow = observer(function ProjectListRow({ row, onAssign, onUpload }: ProjectListRowProps) {
   const { auth, projectsPath } = useStores();
-  const isUrgent = row.status === 'needs-video' || row.status === 'needs-scale';
+  const isUrgent = row.status === 'needs-video' || row.status === 'needs-scale' || row.status === 'failed';
   const action = actionFor(row, auth.role);
   const assign = (role: AssignableRole) => (auth.canAssign ? () => onAssign(row, role) : undefined);
 
@@ -66,10 +69,13 @@ export const ProjectListRow = observer(function ProjectListRow({ row, onAssign, 
 
       <span
         title={row.uploadError ?? undefined}
-        className={cn('flex items-center gap-2 text-[13px]', isUrgent ? 'font-semibold' : 'font-medium text-[#404041]')}
+        className={cn('flex min-w-0 flex-col gap-0.5 text-[13px]', isUrgent ? 'font-semibold' : 'font-medium text-[#404041]')}
       >
-        <span aria-hidden className={cn('size-2 shrink-0 rounded-full', DOT[row.status])} />
-        {row.statusLabel}
+        <span className="flex items-center gap-2">
+          <span aria-hidden className={cn('size-2 shrink-0 rounded-full', DOT[row.status])} />
+          {row.statusLabel}
+        </span>
+        {row.failure && <span className="pl-4 text-xs font-normal text-ink-muted">{row.failure}</span>}
       </span>
 
       <PersonCell role="Specialist" name={auth.personName(row.meta.specialistId)} project={row.name} onAssign={assign('specialist')} />

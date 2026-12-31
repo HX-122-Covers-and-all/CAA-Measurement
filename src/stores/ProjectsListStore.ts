@@ -5,7 +5,7 @@ import type { RunDetail, RunStatus, RunSummary } from '@/types/api';
 import type { ProductCategory, ProjectMeta } from '@/types/projectMeta';
 import { ANY_DATE, matchesDate, type DateFilter } from '@/utils/dateFilter';
 import { parseProjectFile } from '@/utils/projectFile';
-import { projectState, type ProjectStatus } from '@/utils/projectStatus';
+import { isFromForm, projectState, type ProjectStatus } from '@/utils/projectStatus';
 import type { RootStore } from './RootStore';
 
 const API_PAGE_SIZE = 100;
@@ -27,6 +27,7 @@ export interface ProjectRow {
   statusLabel: string;
   isUploading: boolean;
   uploadError: string | null;
+  failure: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -34,12 +35,16 @@ export interface ProjectRow {
 /** Blocked work comes first, then the newest. */
 const ORDER: Record<ProjectStatus, number> = {
   'needs-video': 0,
+  failed: 0,
   'needs-scale': 1,
   processing: 2,
   checking: 3,
   ready: 3,
   completed: 4,
 };
+
+const isActive = (run: RunSummary) =>
+  run.status === 'queued' || run.status === 'processing' || (run.status === 'created' && isFromForm(run));
 
 const matchesPerson = (filter: PersonFilter, id: string | null) =>
   filter === 'all' || (filter === 'none' ? !id : id === filter);
@@ -90,7 +95,7 @@ export class ProjectsListStore {
     return this.runs
       .filter((run) => {
         // Runs made before the video was part of the form and never used: hidden, as they always were.
-        if (run.status === 'created' && !meta.has(run.run_id)) return false;
+        if (run.status === 'created' && !isFromForm(run) && !meta.has(run.run_id)) return false;
         return auth.canSeeProject(meta.get(run.run_id));
       })
       .map((run) => {
@@ -106,6 +111,7 @@ export class ProjectsListStore {
           statusLabel: label,
           isUploading: uploads.isUploading(run.run_id),
           uploadError: uploads.error(run.run_id),
+          failure: status === 'failed' ? (this.details[run.run_id]?.error ?? null) : null,
           createdAt: run.created_at,
           updatedAt: run.saved_at ?? run.converted_at ?? run.created_at,
         };
@@ -137,7 +143,7 @@ export class ProjectsListStore {
   }
 
   get hasActiveRuns(): boolean {
-    return this.runs.some((run) => run.status === 'queued' || run.status === 'processing');
+    return this.runs.some(isActive);
   }
 
   setTab(tab: StatusTab) {
@@ -234,8 +240,10 @@ export class ProjectsListStore {
   }
 
   private async loadProgress() {
-    const active = this.runs.filter((run) => run.status === 'processing' || run.status === 'queued');
-    await Promise.all(active.map((run) => this.loadDetail(run.run_id)));
+    const needed = this.runs.filter(
+      (run) => isActive(run) || (isFromForm(run) && run.status === 'failed' && this.details[run.run_id]?.status !== 'failed'),
+    );
+    await Promise.all(needed.map((run) => this.loadDetail(run.run_id)));
   }
 
   /** Reads the saved file of each run whose scale is not known yet, a few at a time, and remembers the answer. */

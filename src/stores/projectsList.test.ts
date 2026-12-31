@@ -75,6 +75,21 @@ describe('the dashboard', () => {
     expect(setup('sales', runs, metas).projects.rows).toHaveLength(2);
   });
 
+  it('shows projects from the form while they upload, and a failure as final with its reason', async () => {
+    const form = (id: string, status: RunStatus) => ({ ...run(id, status), customer_name: 'Ann' });
+    const formRuns = [form('up', 'created'), form('wait', 'queued'), form('bad', 'failed'), form('done', 'converted')];
+    const get = vi.fn(async (id: string) => ({ ...formRuns.find((r) => r.run_id === id), progress: 40, error: 'Too dark' }) as RunDetail);
+    const { projects, jobs } = setup('admin', formRuns, {}, { get });
+    await projects.load();
+    await vi.waitFor(() => expect(projects.rows.find((r) => r.runId === 'bad')?.failure).toBe('Too dark'));
+    const labels = Object.fromEntries(projects.rows.map((r) => [r.runId, r.statusLabel]));
+    expect(labels).toEqual({ up: 'Uploading video, 40%', wait: 'Waiting to start', bad: 'Failed', done: 'Needs calibration' });
+    expect([projects.count('failed'), projects.count('needs-video')]).toEqual([1, 0]);
+    expect(jobs.all.map((j) => j.runId).sort()).toEqual(['bad', 'done', 'wait']);
+    await projects.load();
+    expect(get.mock.calls.filter(([id]) => id === 'bad')).toHaveLength(1);
+  });
+
   it('combines filters, and clears them', () => {
     const { projects } = setup('admin', runs, metas);
     projects.setSalesRep('sales-1');

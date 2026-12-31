@@ -26,6 +26,7 @@ const TABS: readonly { id: StatusTab; label: string }[] = [
   { id: 'ready', label: 'Ready to measure' },
   { id: 'processing', label: 'Processing' },
   { id: 'completed', label: 'Completed' },
+  { id: 'failed', label: 'Failed' },
 ];
 
 const CATEGORY_OPTIONS = [

@@ -19,7 +19,11 @@ export const JobDetails = observer(function JobDetails({ job }: { job: Job }) {
   } else if (job.isReplaced) {
     message = 'This video could not be used. A newer one was uploaded.';
   } else if (job.state === 'failed') {
-    message = `${detail?.error ?? 'The video could not be used.'} A new job starts when a new video is uploaded.`;
+    const reason = (detail?.error ?? 'The video could not be used').replace(/([^.!?])$/, '$1.');
+    const next = job.isFromForm
+      ? 'This is final. The customer can send the form again, which makes a new project.'
+      : 'A new job starts when a new video is uploaded.';
+    message = `${reason} ${next}`;
   }
 
   return (

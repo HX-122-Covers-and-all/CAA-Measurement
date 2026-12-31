@@ -2,8 +2,9 @@ import { useEffect } from 'react';
 import { useStores } from './useStores';
 
 const REFRESH_INTERVAL_MS = 5000;
+const IDLE_REFRESH_INTERVAL_MS = 30_000;
 
-/** Loads all runs on mount, then keeps them fresh while something is processing or the tab regains focus. */
+/** Loads all projects and keeps them up to date. */
 export function useRunsRefresh() {
   const { projects } = useStores();
 
@@ -13,8 +14,11 @@ export function useRunsRefresh() {
     const refresh = () => {
       if (document.visibilityState === 'visible' && !projects.isLoading) void projects.load(true);
     };
+    let lastRefresh = Date.now();
     const timer = setInterval(() => {
-      if (projects.hasActiveRuns) refresh();
+      if (!projects.hasActiveRuns && Date.now() - lastRefresh < IDLE_REFRESH_INTERVAL_MS) return;
+      lastRefresh = Date.now();
+      refresh();
     }, REFRESH_INTERVAL_MS);
     document.addEventListener('visibilitychange', refresh);
     window.addEventListener('focus', refresh);

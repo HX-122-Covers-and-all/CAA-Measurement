@@ -7,12 +7,17 @@ export type ProjectStatus =
   | 'processing'
   | 'checking'
   | 'ready'
+  | 'failed'
   /** Not reachable yet: projects cannot be marked as complete. */
   | 'completed';
 
 export interface ProjectState {
   status: ProjectStatus;
   label: string;
+}
+
+export function isFromForm(run: RunSummary): boolean {
+  return !!run.customer_name;
 }
 
 /** Whether the run's latest save has a scale; null while that is not known. */
@@ -32,6 +37,12 @@ export function projectState(
   detail?: RunDetail,
 ): ProjectState {
   if (uploadPercent !== null) return { status: 'processing', label: `Uploading video, ${uploadPercent}%` };
+  if (isFromForm(run)) {
+    if (run.status === 'failed') return { status: 'failed', label: 'Failed' };
+    if (run.status === 'created') {
+      return { status: 'processing', label: `Uploading video, ${Math.round(detail?.progress ?? 0)}%` };
+    }
+  }
   switch (run.status) {
     case 'created':
     case 'failed':

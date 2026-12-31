@@ -6,6 +6,7 @@ export type VideoStatus = 'uploading' | 'stored' | 'failed';
 export interface RunSummary {
   run_id: string;
   project_name: string;
+  customer_name?: string | null;
   status: RunStatus;
   created_at: string;
   converted_at: string | null;
