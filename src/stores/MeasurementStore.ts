@@ -226,6 +226,14 @@ export class MeasurementStore {
     this.selectedId = this.selectedId === id ? null : id;
   }
 
+  isMeasured(m: Measurement): boolean {
+    return !!m.a && !!m.b && distance(m.a, m.b) > 0 && this.formatValue(m) !== '—';
+  }
+
+  get hasUnmeasured(): boolean {
+    return this.isPlacing || this.items.some((m) => !this.isMeasured(m));
+  }
+
   get hasCompleted(): boolean {
     return this.items.some((m) => m.a && m.b);
   }

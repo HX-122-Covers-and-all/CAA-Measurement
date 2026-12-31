@@ -60,6 +60,8 @@ export class ProjectStore {
 
   isSaving = false;
   saveError: string | null = null;
+  isCompleting = false;
+  completeError: string | null = null;
   isDownloadingModel = false;
   downloadError: string | null = null;
   /** Set when an older save is open: its points are remapped once the model is oriented. */
@@ -96,6 +98,22 @@ export class ProjectStore {
 
   get isViewOnly(): boolean {
     return !this.root.isTestData && this.root.auth.isViewer;
+  }
+
+  get canComplete(): boolean {
+    return !this.root.isTestData && !this.isViewOnly && !this.isCompleted;
+  }
+
+  get isCompleted(): boolean {
+    return this.hasBeenSaved && this.root.meta.get(this.runId).completedAt !== null;
+  }
+
+  get completeBlocker(): string | null {
+    const { measurements } = this.root;
+    if (measurements.items.length === 0) return 'Add at least one measurement to complete the project';
+    if (measurements.hasUnmeasured) return 'Finish or delete the measurement that has no dimension yet';
+    if (this.isSaving || this.hasUnsavedChanges || !this.hasBeenSaved) return 'Save your changes to complete the project';
+    return null;
   }
 
   get isUploading(): boolean {
@@ -291,6 +309,40 @@ export class ProjectStore {
     }
   }
 
+  askToComplete() {
+    if (this.completeBlocker) return;
+    this.root.ui.askConfirm({
+      title: `Mark ${this.name} as complete?`,
+      description:
+        'All measurements are recorded and saved. The project will move to Completed on the dashboard. You can reopen it later.',
+      confirmLabel: 'Mark as complete',
+      onConfirm: () => void this.setCompleted(true),
+    });
+  }
+
+  reopen() {
+    return this.setCompleted(false);
+  }
+
+  private async setCompleted(isComplete: boolean) {
+    const runId = this.runId;
+    if (!runId || this.isCompleting) return;
+    const { meta, auth } = this.root;
+    this.isCompleting = true;
+    this.completeError = null;
+    try {
+      await (isComplete ? meta.complete(runId, auth.user?.id ?? null) : meta.reopen(runId));
+    } catch (error) {
+      runInAction(() => {
+        if (this.runId === runId) this.completeError = errorMessage(error, 'Could not change the project.');
+      });
+    } finally {
+      runInAction(() => {
+        this.isCompleting = false;
+      });
+    }
+  }
+
   async uploadFile(file: File) {
     const fileError = videoFileError(file);
     if (fileError) {
@@ -343,6 +395,7 @@ export class ProjectStore {
     const file = buildProjectFile(this.name, this.measurementData, this.root.workspace.displayUnit);
     this.isSaving = true;
     this.saveError = null;
+    this.completeError = null;
 
     try {
       const response = await this.root.api.save(runId, file);
@@ -352,6 +405,7 @@ export class ProjectStore {
         this.savedAt = response.saved_at;
         this.savedSnapshot = snapshot;
       });
+      // The backend may have reopened the project
       if (!this.root.isTestData) await this.root.meta.load(runId);
     } catch (error) {
       runInAction(() => {
@@ -383,6 +437,8 @@ export class ProjectStore {
     this.processingStage = null;
     this.processingProgress = null;
     this.saveError = null;
+    this.isCompleting = false;
+    this.completeError = null;
     this.downloadError = null;
     this.savedSnapshot = null;
     this.pendingFrameMigration = false;

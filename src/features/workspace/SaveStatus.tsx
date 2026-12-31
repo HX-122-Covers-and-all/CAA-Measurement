@@ -15,6 +15,14 @@ export const SaveStatus = observer(function SaveStatus({ className }: { classNam
       </span>
     );
   }
+  if (project.completeError) {
+    return (
+      <span role="alert" title={project.completeError} className={cn(base, 'max-w-64 text-red-700')}>
+        <AlertCircle aria-hidden className="size-4 shrink-0" />
+        <span className="truncate">{project.completeError}</span>
+      </span>
+    );
+  }
   if (project.saveError) {
     return (
       <span role="alert" title={project.saveError} className={cn(base, 'text-red-700')}>

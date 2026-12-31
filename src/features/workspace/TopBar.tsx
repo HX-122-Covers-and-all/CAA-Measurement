@@ -5,6 +5,7 @@ import { LogoMark } from '@/components/Logo';
 import { Button } from '@/components/ui/Button';
 import { Menu } from '@/components/ui/Menu';
 import { useStores } from '@/hooks/useStores';
+import { CompleteControls } from './CompleteControls';
 import { SaveStatus } from './SaveStatus';
 import { SettingsMenu } from './SettingsMenu';
 import { StepIndicator } from './StepIndicator';
@@ -62,6 +63,7 @@ export const TopBar = observer(function TopBar() {
             Save
           </Button>
         )}
+        <CompleteControls />
       </div>
     </header>
   );
